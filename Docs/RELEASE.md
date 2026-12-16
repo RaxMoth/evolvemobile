@@ -20,7 +20,8 @@ GitHub → Actions → **iOS TestFlight** → **Run workflow** → branch `main`
   if that build already arrived.
 - The version testers see is `config/version` in `project.godot`.
 - If a run fails, its page has an artifact with the logs (7 days).
-- "The job was not acquired by Runner": GitHub had no free Mac for 15 minutes. Start a new run.
+- "The job was not acquired by Runner": GitHub had no free Mac for 15 minutes. Start a new run and
+  pick `macos-26-intel` under "Mac to build on": same Xcode, its own queue.
 
 ## One-time setup for TestFlight
 
@@ -95,7 +96,7 @@ script's header has the sizes and the insets of the iPhones.
   removed once published.
 - **Xcode 26, not 27.** Apple requires Xcode 26 or later. Apps built with the iOS 27 SDK are resized
   by the system even with `UIRequiresFullScreen`. Test the layout for that before switching
-  `runs-on` to `xcode-27`. **This has a deadline:** App Store Connect warns that from April 2027 it
+  the runner to `xcode-27`. **This has a deadline:** App Store Connect warns that from April 2027 it
   only takes apps built with the iOS 27 SDK (Xcode 27 or later).
 - **iPhone XS / XR or newer.** Godot's Mobile renderer makes Apple's A12 chip a requirement. Minimum iOS is 15.
 - **60 frames a second**, also on 120 Hz iPhones (`allow_high_refresh_rate=false`), for battery and heat.
