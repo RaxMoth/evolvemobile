@@ -68,7 +68,8 @@ App Store Connect → the app → TestFlight. Builds can be tested for 90 days.
 
 Nothing: [GitHub's runners](https://docs.github.com/en/billing/concepts/product-billing/github-actions)
 are free for public repositories, macOS included. Were the repository private, a macOS minute would
-cost 0.062 USD (December 2026). A job is cut off after 30 minutes.
+cost 0.062 USD (December 2026). A dry run takes 5 minutes and an upload 7, both on `macos-26-intel`,
+plus the wait for a free Mac. A job is cut off after 30 minutes.
 
 ## What the iPhone needs from the game
 

@@ -924,6 +924,9 @@ of 0.28 s, +12 % checks), and a camp choice with obstacles costs 0.24 ms (0.10 m
   errors=0; 767 passed, 0 failed, 1 skipped; each fix taken out again turns its tests red. The
   exported iOS pack runs a minute of a match on both sides. Every screen looked at for iPhone 16;
   iPhone SE and Pro Max sizes rendered. Not played on a real iPhone yet.
+- **First upload**: version 0.2.0, build 6, on 2026-12-16 (66 MB unpacked). Two things came up on the
+  way: GitHub had no free ARM Mac, so the workflow can now use an Intel one (`macos-26-intel`); and
+  the export needs `import_etc2_astc`, which Godot turns on by itself on ARM Macs only.
 
 ### 2026-11-13 — fix batch P2A: pacing A (the quiet metric, camps respawn on time, the monster bars the obstacle, heroes explore walkable fog, timer carry)
 Gameplay batch, the first half of the pacing plan P2 (the design panel on the user's "it should not
