@@ -152,8 +152,8 @@ anything (see "Verification gate").
       it at the base and the fast speed (Performance), but under load 4-8 (the user's other Godot
       game and editors ran): p99 5-11 ms with a 4 ms spread between rounds. An idle run is still
       open.
-- [ ] First test on an iPhone (user step): install the TestFlight build (`Docs/RELEASE.md`), look at
-      touch, the screen edges, speed, heat and saving.
+- [x] First test on an iPhone (user step): the user reports that TestFlight build 6 runs fine
+      (2026-12-16). No measurements taken: the F3 numbers on a device are still open.
 - [ ] Android build (user step): an export preset (exclude `tools/*` and `test/*` as the iOS one does), the
       stress config on a Pixel 5a-class phone with F3 (`SpawnManager` min/max_active_spawns = 39,
       enable_lazy_activation = false, stress_mob_multiplier = 2), Compatibility vs Mobile renderer
@@ -923,7 +923,7 @@ of 0.28 s, +12 % checks), and a camp choice with obstacles costs 0.24 ms (0.10 m
 - **Verified** on Godot 4.7.0 on Windows (no zsh there: the same commands as the tools run): lint
   errors=0; 767 passed, 0 failed, 1 skipped; each fix taken out again turns its tests red. The
   exported iOS pack runs a minute of a match on both sides. Every screen looked at for iPhone 16;
-  iPhone SE and Pro Max sizes rendered. Not played on a real iPhone yet.
+  iPhone SE and Pro Max sizes rendered. On a real iPhone, build 6 runs fine (the user's report).
 - **First upload**: version 0.2.0, build 6, on 2026-12-16 (66 MB unpacked). Two things came up on the
   way: GitHub had no free ARM Mac, so the workflow can now use an Intel one (`macos-26-intel`); and
   the export needs `import_etc2_astc`, which Godot turns on by itself on ARM Macs only.
