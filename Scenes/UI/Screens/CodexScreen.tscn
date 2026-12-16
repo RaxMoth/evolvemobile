@@ -1,10 +1,11 @@
-[gd_scene load_steps=6 format=3 uid="uid://bkc0dexscr8n4"]
+[gd_scene load_steps=7 format=3 uid="uid://bkc0dexscr8n4"]
 
 [ext_resource type="Script" path="res://Scenes/UI/Screens/codex_screen.gd" id="1_script"]
 [ext_resource type="Theme" uid="uid://eroe1xxhr5fc" path="res://Scenes/UI/Theme/ui_theme.tres" id="2_theme"]
 [ext_resource type="Texture2D" uid="uid://d0us42nwu36it" path="res://Assets/UI/Kit/bg_texture.svg" id="3_bg"]
 [ext_resource type="PackedScene" uid="uid://da4ubvm6y0cvg" path="res://Scenes/UI/Components/TopBar.tscn" id="4_top_bar"]
 [ext_resource type="PackedScene" uid="uid://ca1qscc0pbili" path="res://Scenes/UI/Components/NavBar.tscn" id="5_nav_bar"]
+[ext_resource type="Script" uid="uid://ch0kqrhnl3iw2" path="res://Scenes/UI/Components/safe_bleed.gd" id="6_bleed"]
 
 [node name="CodexScreen" type="Control"]
 layout_mode = 3
@@ -26,6 +27,10 @@ grow_vertical = 2
 mouse_filter = 2
 texture = ExtResource("3_bg")
 stretch_mode = 1
+
+[node name="SafeBleed" type="Node" parent="Background"]
+script = ExtResource("6_bleed")
+bottom = false
 
 [node name="PageTabs" type="HBoxContainer" parent="."]
 layout_mode = 1

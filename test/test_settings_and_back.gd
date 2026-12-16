@@ -2,7 +2,7 @@ extends TestCase
 
 ## The SettingsScreen sheet (scene-side wiring, live volumes, the reset's
 ## second tap, back closing it), the match's PauseMenu (pause, resume, the
-## settings over it, the quit's second tap), the Android back button as
+## settings over it, the quit's second tap, leaving the app on a phone), the Android back button as
 ## ui_cancel (BackButton; quit_on_go_back off; MenuRoot leaves only from the
 ## bare lobby; the result screen's back is LOBBY), the settings opening after
 ## the first-run tutorial, the lobby's lair on a tall phone, and the exit
@@ -205,6 +205,30 @@ func test_the_hud_owns_its_pause_menu() -> void:
 	for sig: StringName in [&"opened", &"resumed"]:
 		assert_eq(menu.get_signal_connection_list(sig).size(), 1, "%s is wired in the scene" % sig)
 	hud.free()
+
+
+func test_leaving_the_app_pauses_a_running_match() -> void:
+	var active := GameManager._match_active
+	var ended := GameManager.match_ended_flag
+	var hud := (load("res://Scenes/UI/Hud/MatchHud.tscn") as PackedScene).instantiate() as MatchHud
+	add_child(hud)
+	await wait_frames(3)
+	GameManager._match_active = false
+	hud.notification(NOTIFICATION_APPLICATION_PAUSED)
+	assert_false(hud.pause_menu().is_open(), "no match is running: nothing to pause")
+	GameManager._match_active = true
+	GameManager.match_ended_flag = false
+	hud.notification(NOTIFICATION_APPLICATION_PAUSED)
+	assert_true(hud.pause_menu().is_open(), "the player comes back to the pause menu")
+	assert_true(get_tree().paused, "and to a match that waited")
+	hud.notification(NOTIFICATION_APPLICATION_PAUSED)
+	assert_true(hud.pause_menu().is_open(), "leaving again from the menu keeps it open")
+	hud.pause_menu().resume()
+	assert_false(get_tree().paused)
+	GameManager._match_active = active
+	GameManager.match_ended_flag = ended
+	hud.queue_free()
+	await wait_frames(1)
 
 
 # --------------------------------------------------------- back button ----

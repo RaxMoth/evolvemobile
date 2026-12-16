@@ -21,6 +21,7 @@
 [ext_resource type="Resource" path="res://Assets/Characters/nyxa/nyxa_def.tres" id="20_nyxa"]
 [ext_resource type="Resource" path="res://Assets/Characters/gorrak/gorrak_def.tres" id="21_gorrak"]
 [ext_resource type="Texture2D" uid="uid://dshheb462sqqk" path="res://Assets/UI/Lobby/lobby_monsters_top.svg" id="22_monsters_top"]
+[ext_resource type="Script" uid="uid://ch0kqrhnl3iw2" path="res://Scenes/UI/Components/safe_bleed.gd" id="23_bleed"]
 
 [node name="LobbyScreen" type="Control"]
 layout_mode = 3
@@ -42,6 +43,10 @@ grow_vertical = 2
 mouse_filter = 2
 texture = ExtResource("3_bg")
 stretch_mode = 1
+
+[node name="SafeBleed" type="Node" parent="Background"]
+script = ExtResource("23_bleed")
+bottom = false
 
 [node name="MonsterStage" type="Button" parent="." groups=["tutorial_monster_stage"]]
 unique_name_in_owner = true

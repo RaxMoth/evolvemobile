@@ -1,0 +1,33 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/preview/splash.gd" id="1_s"]
+[ext_resource type="Theme" uid="uid://eroe1xxhr5fc" path="res://Scenes/UI/Theme/ui_theme.tres" id="2_t"]
+
+[node name="Splash" type="SubViewport"]
+transparent_bg = true
+size = Vector2i(1080, 1080)
+size_2d_override = Vector2i(480, 480)
+size_2d_override_stretch = true
+render_target_update_mode = 4
+script = ExtResource("1_s")
+
+[node name="Title" type="PanelContainer" parent="."]
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -200.0
+offset_top = -47.0
+offset_right = 200.0
+offset_bottom = 47.0
+theme = ExtResource("2_t")
+theme_type_variation = &"Banner"
+
+[node name="Text" type="Label" parent="Title"]
+layout_mode = 2
+theme_type_variation = &"HeaderLarge"
+theme_override_font_sizes/font_size = 44
+text = "BETTER HUNT"
+horizontal_alignment = 1
+vertical_alignment = 1

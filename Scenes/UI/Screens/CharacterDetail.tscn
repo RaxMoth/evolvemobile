@@ -13,6 +13,7 @@
 [ext_resource type="Texture2D" uid="uid://bdseg8f8gscu8" path="res://Assets/UI/Crests/crest_monster.svg" id="11_crest_monster"]
 [ext_resource type="Texture2D" uid="uid://684mufur33bv" path="res://Assets/UI/Icons/UI/ui_level_up.svg" id="12_up"]
 [ext_resource type="Texture2D" uid="uid://dsq10cywejcyi" path="res://Assets/UI/Kit/dot_notify.svg" id="13_dot"]
+[ext_resource type="Script" uid="uid://ch0kqrhnl3iw2" path="res://Scenes/UI/Components/safe_bleed.gd" id="14_bleed"]
 
 [node name="CharacterDetail" type="Control"]
 layout_mode = 3
@@ -36,6 +37,10 @@ grow_vertical = 2
 mouse_filter = 2
 texture = ExtResource("3_bg")
 stretch_mode = 1
+
+[node name="SafeBleed" type="Node" parent="Background"]
+script = ExtResource("14_bleed")
+bottom = false
 
 [node name="Column" type="VBoxContainer" parent="."]
 layout_mode = 1

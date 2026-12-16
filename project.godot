@@ -15,9 +15,13 @@ compatibility/default_parent_skeleton_in_mesh_instance_3d=true
 [application]
 
 config/name="EvolveMobile"
+config/name.ios="Better Hunt"
+config/version="0.2.0"
 run/main_scene="uid://bgd53mrw6xd5k"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 run/max_fps=60
+boot_splash/bg_color=Color(0.11764706, 0.10980392, 0.101960786, 1)
+boot_splash/image="res://Assets/AppIcon/splash.png"
 config/icon="uid://0vlvy3mej50h"
 config/quit_on_go_back=false
 
@@ -44,6 +48,7 @@ window/size/viewport_height=1280
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 window/handheld/orientation=1
+window/ios/allow_high_refresh_rate=false
 
 [editor_plugins]
 

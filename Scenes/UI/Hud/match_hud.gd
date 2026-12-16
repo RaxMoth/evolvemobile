@@ -8,7 +8,9 @@ extends CanvasLayer
 ##   - Pause: opens the PauseMenu while a match runs (it pauses the tree;
 ##     resume, settings, quit to lobby); so do Escape and the Android back
 ##     button (ui_cancel; MatchHud replays the OS back request through
-##     BackButton, and the result screen or the menu itself take it first);
+##     BackButton, and the result screen or the menu itself take it first),
+##     and so does leaving the app on a phone: the player comes back to a
+##     paused match, not into a running fight;
 ##   - Speed: switches the match between its normal and its fast speed
 ##     (GameManager.set_match_fast, kept for the next matches). Two arrows
 ##     always: on the grey round button at the normal speed, on the amber
@@ -135,8 +137,7 @@ func _ready() -> void:
 	_toast.visible = false
 	_show_speed()
 	# The whole HUD inside the display's safe area (notch, home indicator).
-	_fit_safe_area()
-	get_viewport().size_changed.connect(_fit_safe_area)
+	SafeArea.watch(self, _fit_safe_area)
 	set_process(false)
 	# Two frames so the entities finish their own _ready (which awaits
 	# physics frames) before the HUD reads their stats.
@@ -206,6 +207,8 @@ func _fit_safe_area() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
 		BackButton.press(get_viewport())
+	elif what == NOTIFICATION_APPLICATION_PAUSED and is_node_ready():
+		_open_pause_menu()
 	elif what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready() and is_processing():
 		_shown_stage = 0
 		_refresh_top()
@@ -214,9 +217,17 @@ func _notification(what: int) -> void:
 ## Escape / back while the match runs opens the pause menu (paused, the menu
 ## takes ui_cancel itself).
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed(&"ui_cancel") and GameManager.is_match_active() and not _pause_menu.is_open():
+	if event.is_action_pressed(&"ui_cancel") and _open_pause_menu():
 		get_viewport().set_input_as_handled()
-		_pause_menu.open()
+
+
+## Opens the pause menu over a running match; false when there is none or the
+## menu is open already.
+func _open_pause_menu() -> bool:
+	if not GameManager.is_match_active() or _pause_menu.is_open():
+		return false
+	_pause_menu.open()
+	return true
 
 
 func _process(delta: float) -> void:

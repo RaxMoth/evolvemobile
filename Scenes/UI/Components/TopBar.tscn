@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://ddmnhfo8c1ba3" path="res://Scenes/UI/Components/top_bar.gd" id="1_script"]
 [ext_resource type="Texture2D" uid="uid://copfu63v7j3qw" path="res://Assets/UI/Icons/UI/ui_back.svg" id="2_back"]
 [ext_resource type="PackedScene" uid="uid://ctafef2d3thl" path="res://Scenes/UI/Components/CurrencyChip.tscn" id="3_chip"]
+[ext_resource type="Script" uid="uid://camq0xnbkmjc7" path="res://Scenes/UI/Components/round_button.gd" id="4_round"]
 
 [node name="TopBar" type="MarginContainer"]
 custom_minimum_size = Vector2(0, 92)
@@ -29,6 +30,8 @@ theme_type_variation = &"ButtonRound"
 icon = ExtResource("2_back")
 icon_alignment = 1
 expand_icon = true
+script = ExtResource("4_round")
+slop = Vector2(12, 12)
 
 [node name="Title" type="Label" parent="Row"]
 unique_name_in_owner = true

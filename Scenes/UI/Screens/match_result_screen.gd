@@ -76,6 +76,7 @@ var _cast_nodes: Array[StageCharacter] = []
 var _xp_rows: Array[XpRow] = []
 var _leaving := false
 
+@onready var _root: Control = $Root
 @onready var _scrim: ColorRect = %Scrim
 @onready var _ribbon: PanelContainer = %Ribbon
 @onready var _outcome: Label = %Outcome
@@ -101,6 +102,12 @@ var _leaving := false
 
 func _ready() -> void:
 	_scrim.color = Color(UiPalette.get_default().bg_void, SCRIM_ALPHA)
+	# The ribbon clear of the notch, the buttons above the home indicator.
+	SafeArea.watch(self, _fit_safe_area)
+
+
+func _fit_safe_area() -> void:
+	SafeArea.fit(_root)
 
 
 ## Shows `match_result` (the played side's view, rewards already saved) and

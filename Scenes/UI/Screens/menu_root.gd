@@ -95,8 +95,7 @@ func _ready() -> void:
 	get_tree().paused = false
 	# Inside the display's safe area (notch, home indicator): every screen,
 	# its top bar and nav bar, and the sheets over them.
-	_fit_safe_area()
-	get_viewport().size_changed.connect(_fit_safe_area)
+	SafeArea.watch(self, _fit_safe_area)
 	# Load the match while the player looks at the menu (first visit only:
 	# GameManager keeps the loaded scene for the session).
 	GameManager.request_world_load()

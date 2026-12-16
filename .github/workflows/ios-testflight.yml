@@ -1,0 +1,195 @@
+# Builds the iOS app and, unless it is a dry run, uploads it to TestFlight.
+# Setup, secrets and costs: Docs/RELEASE.md
+name: iOS TestFlight
+run-name: "iOS ${{ inputs.dry_run && 'dry run' || 'TestFlight upload' }} (build ${{ github.run_number }})"
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Dry run without signing (only builds; needs no Apple account and no secrets)
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-testflight
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    # Xcode 26 (iOS 26 SDK). Xcode 27 is not used on purpose, see Docs/RELEASE.md.
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Check the secrets
+        if: ${{ !inputs.dry_run }}
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+        run: |
+          missing=0
+          for name in APPLE_TEAM_ID ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8_BASE64; do
+            if [ -z "${!name}" ]; then
+              echo "::error::The repository secret $name is missing, see Docs/RELEASE.md"
+              missing=1
+            fi
+          done
+          if [ "$missing" = 0 ] && ! [[ "$APPLE_TEAM_ID" =~ ^[A-Z0-9]{10}$ ]]; then
+            echo "::error::APPLE_TEAM_ID must be the 10-character Team ID"
+            missing=1
+          fi
+          [ "$missing" = 0 ] || exit 1
+          bash .github/scripts/write-asc-key.sh "$RUNNER_TEMP/asc-key.p8"
+          rm -f "$RUNNER_TEMP/asc-key.p8"
+
+      - uses: ./.github/actions/setup-godot
+        with:
+          template: ios.zip
+
+      - name: Show the Xcode version
+        run: |
+          xcodebuild -version
+          echo "iOS SDK $(xcrun --sdk iphoneos --show-sdk-version)"
+
+      - name: Import the project
+        timeout-minutes: 10
+        run: |
+          mkdir -p "$RUNNER_TEMP/logs" "$RUNNER_TEMP/ios"
+          log="$RUNNER_TEMP/logs/import.log"
+          "$GODOT" --headless --path . --import > "$log" 2>&1 || { tail -n 60 "$log"; exit 1; }
+
+      - name: Export the Xcode project
+        timeout-minutes: 10
+        env:
+          # The exporter refuses an empty Team ID, so a dry run uses a placeholder.
+          TEAM_ID: ${{ inputs.dry_run && 'DRYRUN0000' || secrets.APPLE_TEAM_ID }}
+        run: |
+          perl -pi -e 's/^application\/app_store_team_id=.*/application\/app_store_team_id="$ENV{TEAM_ID}"/' export_presets.cfg
+          log="$RUNNER_TEMP/logs/export.log"
+          "$GODOT" --headless --path . --export-release iOS "$RUNNER_TEMP/ios/BetterHunt.ipa" > "$log" 2>&1 || { tail -n 60 "$log"; exit 1; }
+          # Godot exports a project with broken scripts without failing.
+          if grep "SCRIPT ERROR" "$log"; then
+            echo "::error::The project has script errors"
+            exit 1
+          fi
+          test -d "$RUNNER_TEMP/ios/BetterHunt.xcodeproj"
+
+      # Unsigned on purpose, for real uploads too: signing happens in the upload step with Apple's
+      # cloud-managed distribution certificate. A signed archive would need a development
+      # certificate and a registered device first.
+      - name: Build the app
+        timeout-minutes: 20
+        run: |
+          xcodebuild archive \
+            -project "$RUNNER_TEMP/ios/BetterHunt.xcodeproj" \
+            -scheme BetterHunt \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/BetterHunt.xcarchive" \
+            -derivedDataPath "$RUNNER_TEMP/derived" \
+            CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" \
+            CODE_SIGNING_ALLOWED=NO \
+            DEAD_CODE_STRIPPING=YES \
+            2>&1 | tee "$RUNNER_TEMP/logs/archive.log"
+
+      - name: Check the built app
+        run: |
+          app="$RUNNER_TEMP/BetterHunt.xcarchive/Products/Applications/BetterHunt.app"
+          plutil -p "$app/Info.plist"
+          du -sh "$app"
+          test "$(lipo -archs "$app/BetterHunt")" = arm64
+          test "$(plutil -extract CFBundleVersion raw "$app/Info.plist")" = "$GITHUB_RUN_NUMBER"
+          test -f "$app/BetterHunt.pck"
+          test -f "$app/PrivacyInfo.xcprivacy"
+          test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = com.maxroth.betterhunt
+          version="$(sed -n 's|^config/version="\(.*\)"|\1|p' project.godot)"
+          test "$(plutil -extract CFBundleShortVersionString raw "$app/Info.plist")" = "$version"
+          # Portrait only, and the name under the icon (config/name.ios).
+          test "$(plutil -extract UISupportedInterfaceOrientations json -o - "$app/Info.plist")" = '["UIInterfaceOrientationPortrait"]'
+          plutil -p "$app/en.lproj/InfoPlist.strings"
+          test "$(plutil -extract CFBundleDisplayName raw "$app/en.lproj/InfoPlist.strings")" = "Better Hunt"
+          # Apple can reject a build whose purpose strings are empty.
+          if plutil -p "$app/Info.plist" | grep 'UsageDescription" => ""'; then
+            echo "::error::Empty purpose string, set it under privacy/ in export_presets.cfg"
+            exit 1
+          fi
+
+      - name: Sign and upload to TestFlight
+        if: ${{ !inputs.dry_run }}
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+        run: |
+          umask 077
+          key="$RUNNER_TEMP/asc-key.p8"
+          bash .github/scripts/write-asc-key.sh "$key"
+
+          options="$RUNNER_TEMP/ExportOptions.plist"
+          cat > "$options" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>teamID</key><string>$APPLE_TEAM_ID</string>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict>
+          </plist>
+          PLIST
+          plutil -lint "$options"
+
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/BetterHunt.xcarchive" \
+            -exportPath "$RUNNER_TEMP/upload" \
+            -exportOptionsPlist "$options" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$key" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            2>&1 | tee "$RUNNER_TEMP/logs/upload.log"
+          echo "Uploaded build $GITHUB_RUN_NUMBER. It shows up in TestFlight once Apple has processed it." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Delete the API key
+        if: ${{ always() && !inputs.dry_run }}
+        run: rm -f "$RUNNER_TEMP/asc-key.p8"
+
+      # The repository is public, so anyone can read this run and download its artifact. GitHub
+      # masks secrets in the job log but not inside artifacts: they are blanked here, and Apple's
+      # own distribution logs (names, accounts) stay on the runner.
+      - name: Collect the logs
+        if: ${{ failure() }}
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          logs="$RUNNER_TEMP/logs"
+          mkdir -p "$logs"
+          find "$logs" -type f -print0 | LC_ALL=C xargs -0 perl -pi -e '
+            for my $s (grep { length } @ENV{qw(APPLE_TEAM_ID ASC_KEY_ID ASC_ISSUER_ID)}) { s/\Q$s\E/***/g }
+            s/eyJ[\w-]+\.[\w-]+\.[\w-]+/***/g;'
+
+      - name: Upload the logs
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: ios-logs-${{ github.run_number }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/logs
+          if-no-files-found: ignore
+          retention-days: 7

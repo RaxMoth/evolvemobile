@@ -8,3 +8,6 @@
 # Art pipeline (tools/art): Python bytecode and the review sheets build.py renders
 __pycache__/
 /tools/art/preview/
+
+# Export output and local tooling
+/build/

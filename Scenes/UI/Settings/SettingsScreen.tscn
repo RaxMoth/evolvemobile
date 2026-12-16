@@ -5,6 +5,7 @@
 [ext_resource type="Texture2D" path="res://Assets/UI/Icons/UI/ui_close.svg" id="3_close"]
 [ext_resource type="Script" uid="uid://ch852csopgwyn" path="res://Scenes/UI/Components/tap_guard.gd" id="4_tap_guard"]
 [ext_resource type="PackedScene" uid="uid://dq3w6c1x0n5fa" path="res://Scenes/UI/Components/ConfirmButton.tscn" id="5_confirm"]
+[ext_resource type="Script" uid="uid://ch0kqrhnl3iw2" path="res://Scenes/UI/Components/safe_bleed.gd" id="6_bleed"]
 
 [node name="SettingsScreen" type="Control"]
 layout_mode = 3
@@ -24,6 +25,9 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+
+[node name="SafeBleed" type="Node" parent="Scrim"]
+script = ExtResource("6_bleed")
 
 [node name="Slide" type="Control" parent="."]
 unique_name_in_owner = true
@@ -268,6 +272,16 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"ButtonPrimary"
 text = "Close"
+
+[node name="SafeSpacer" type="Control" parent="Slide/Sheet/VBox"]
+visible = false
+layout_mode = 2
+mouse_filter = 2
+
+[node name="SafeBleed" type="Node" parent="Slide/Sheet" node_paths=PackedStringArray("spacer")]
+script = ExtResource("6_bleed")
+top = false
+spacer = NodePath("../VBox/SafeSpacer")
 
 [node name="TapGuard" type="Node" parent="."]
 unique_name_in_owner = true

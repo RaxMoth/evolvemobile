@@ -1214,7 +1214,10 @@ dangerous (`monster` #C2334A, `monster_purple` #7B3F95).
   signature colours stand in for the character portraits until the rigs
   land); `ThemeScreens.tscn` shows the screen variations (real
   SkillNodeButtons and capstones in every state, tinted branch plaques, the
-  tier gutter's plaques, tabs, bottom sheet, side frames); `PaletteSheet.tscn` shows every UiPalette token. Render them muted
+  tier gutter's plaques, tabs, bottom sheet, side frames); `PaletteSheet.tscn` shows every UiPalette token;
+  `PhoneShots.tscn` photographs every screen and a match of both sides at a
+  phone's size (its header has the sizes); `Splash.tscn` renders the launch
+  image. Render the first three muted
   on a copy of the project:
   `godot --path <copy> --audio-driver Dummy --fixed-fps 30 --write-movie <dir>/f.png --quit-after 8 res://tools/preview/ThemeMockup.tscn`.
 
@@ -1644,7 +1647,12 @@ home indicator on a phone.
   changes:
     - Pause (`ButtonRound`, `process_mode` ALWAYS): opens the pause menu while
       a match runs; the icon swaps to play while it is up. Escape and the
-      Android back button (`ui_cancel`) open it too.
+      Android back button (`ui_cancel`) open it too, and so does leaving the
+      app on a phone (`NOTIFICATION_APPLICATION_PAUSED`): the player comes
+      back to a paused match.
+    - The round buttons (Pause, Speed, Follow, the menus' back and gear) are
+      `RoundButton`s (`Scenes/UI/Components/round_button.gd`): a press up to
+      12 px above or below the 60 px art counts, 44 pt on a phone.
     - The pause menu (`Hud/PauseMenu.tscn`, `pause_menu.gd`, a Root child,
       `process_mode` ALWAYS): a `PanelLeafy` card over the `bg_void` scrim; it
       pauses the tree while it is up. RESUME (or back again) unpauses;
@@ -2830,14 +2838,20 @@ and the match result's LOBBY returns to it. The old `MainMenu.tscn`,
   inset). MenuRoot fits itself inside it (`SafeArea.fit`: its top and bottom
   offsets) at `_ready` and on the viewport's `size_changed`, so every screen,
   its top bar and nav bar, and the sheets over them stay clear; the bands
-  outside show the clear colour. The MatchHud does the same with its `Root`
+  outside belong to what lies behind the screens: a `SafeBleed` node
+  (`Scenes/UI/Components/safe_bleed.gd`) under a background, a scrim or a
+  bottom sheet runs it on to the edges of the screen (a sheet's spacer keeps
+  its buttons above the home indicator; under the nav bar the clear colour
+  goes on). The MatchHud does the same with its `Root`
   (the top bar, the minimap, the toast, the hero cards and the monster panel;
-  the world still draws behind the bands). Only a phone (`OS.has_feature
+  the world still draws behind the bands), and so does the match result.
+  `SafeArea.watch` asks again on a resize and, on a phone, half a second after
+  the start. Only a phone (`OS.has_feature
   ("mobile")`) reports insets: a desktop's safe area is the screen minus the
   menu bar and the dock and says nothing about the window, so the editor,
   the tests and the sims lay out as before. `SafeArea.simulated` feeds a fake
-  inset (`test/test_safe_area.gd`). Not checked on a device yet (no export
-  preset exists).
+  inset (`test/test_safe_area.gd`), and `tools/preview/PhoneShots.tscn`
+  photographs every screen at a phone's size with its insets.
 - **`MenuRoot`** (`menu_root.gd`): every meta screen is a hidden child of
   `%Screens`, and every screen signal is connected in `MenuRoot.tscn`. The
   script only moves between screens and holds the hooks a scene connection
@@ -4600,7 +4614,7 @@ changelog with numbers); this section is the summary.
 - [x] Performance pass: faction collision layers, EntityRegistry, TickScheduler
       AI LOD, HpBar2D, mob pooling, rig sleep and budget
 - [x] Headless tools: `tools/lint.sh` (warnings are errors), `tools/run_tests.sh`
-      (748 tests), `tools/sim.sh`, `tools/sim_trace.sh`, `tools/bench.sh`,
+      (768 tests), `tools/sim.sh`, `tools/sim_trace.sh`, `tools/bench.sh`,
       `tools/selftest.sh`, and the art, rig, skill-tree and navigation builders
 
 ---
@@ -4609,7 +4623,9 @@ changelog with numbers); this section is the summary.
 
 **High Priority**:
 
-- [ ] **Device build**: export presets, the stress config on a mid-range
+- [ ] **First test on an iPhone**: the TestFlight build
+      ([`Docs/RELEASE.md`](Docs/RELEASE.md)): touch, edges, speed, heat, saving
+- [ ] **Android build**: an export preset, the stress config on a mid-range
       phone with F3, Compatibility vs Mobile renderer
 - [ ] **User review of the open design decisions and placeholder copy**
       (PROGRESS: "Decisions for the user", "Placeholder copy")

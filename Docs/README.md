@@ -11,6 +11,7 @@ history of this file.)
 |---|---|
 | What the game is, every number, every screen, every tool | [`../README.md`](../README.md) |
 | How the code is built, the house rules, checklists for new content | [`INSTRUCTOR.md`](INSTRUCTOR.md) |
+| How the iPhone build gets to TestFlight, and what it needs | [`RELEASE.md`](RELEASE.md) |
 | What is done, what is next, open decisions, the changelog with numbers | [`../PROGRESS.md`](../PROGRESS.md) |
 
 ## Getting started

@@ -152,7 +152,9 @@ anything (see "Verification gate").
       it at the base and the fast speed (Performance), but under load 4-8 (the user's other Godot
       game and editors ran): p99 5-11 ms with a 4 ms spread between rounds. An idle run is still
       open.
-- [ ] Device build (user step): Project → Export → Android + iOS presets (exclude `tools/*`), the
+- [ ] First test on an iPhone (user step): install the TestFlight build (`Docs/RELEASE.md`), look at
+      touch, the screen edges, speed, heat and saving.
+- [ ] Android build (user step): an export preset (exclude `tools/*` and `test/*` as the iOS one does), the
       stress config on a Pixel 5a-class phone with F3 (`SpawnManager` min/max_active_spawns = 39,
       enable_lazy_activation = false, stress_mob_multiplier = 2), Compatibility vs Mobile renderer
       (`config/features` still says "GL Compatibility" while `rendering_method="mobile"`), physics
@@ -414,7 +416,7 @@ Look and feel:
   the whole match HUD (`Root`) move inside the display's safe area; the menu's bands show the
   clear colour, the match's the world (the pause menu's scrim stops at the safe area too).
   Option: keep the screens edge to edge and only push the bars in (each screen's body would need
-  the same inset). Not seen on a device: no export preset exists yet.
+  the same inset). Changed on 2026-12-16: backgrounds, scrims and sheets now run on to the edges.
 - **Last Stand's text** (R5): "Once per match a lethal hit leaves Irelia at 1 HP and makes her
   invulnerable for 2 s" (it wrapped with "2 s" alone on the second line); the German row is
   unchanged. A sheet test now fails on any effect line that ends on a number and its unit alone.
@@ -901,6 +903,28 @@ of 0.28 s, +12 % checks), and a camp choice with obstacles costs 0.24 ms (0.10 m
       uses `GameManager.killer_side`; the sim could use the same rule. Low priority.
 
 ## Changelog
+### 2026-12-16 — feat: ready for the iPhone, iOS build and TestFlight upload
+
+- **Screen edges**: the match result ignored the safe area (its ribbon sat under the camera island,
+  its buttons on the home indicator); it keeps inside it now. Backgrounds, scrims and bottom sheets
+  run on to the edges of the screen (`SafeBleed`, scene side; a sheet's spacer keeps its buttons
+  up): before, the pause menu left bright strips above and below, and the menus had bare bands.
+  `SafeArea.watch` is the one way to follow the insets (now, on a resize, once more after the start).
+- **Leaving the app** opens the pause menu over a running match (`NOTIFICATION_APPLICATION_PAUSED`).
+- **Touch**: `RoundButton` gives the 60 px round buttons a press area of 44 pt without changing a pixel.
+- **iOS project settings**: version 0.2.0, "Better Hunt" under the icon (`config/name.ios`;
+  `config/name` stays, it names the save folder on a PC), 60 fps on 120 Hz screens, a launch image on
+  the menus' charcoal, and an app icon cut from `Assets/Icon.jpg` without its black frame.
+- **Release**: an iOS export preset without tests and tools, `.github/workflows/ios-testflight.yml`
+  (dry run by default) and `Docs/RELEASE.md`. The repository is public, so the run prints and keeps
+  nothing private.
+- **Tools**: `tools/preview/PhoneShots.tscn` (every screen at a phone's size with its insets),
+  `tools/preview/Splash.tscn`, `tools/art/app_icon.gd`.
+- **Verified** on Godot 4.7.0 on Windows (no zsh there: the same commands as the tools run): lint
+  errors=0; 767 passed, 0 failed, 1 skipped; each fix taken out again turns its tests red. The
+  exported iOS pack runs a minute of a match on both sides. Every screen looked at for iPhone 16;
+  iPhone SE and Pro Max sizes rendered. Not played on a real iPhone yet.
+
 ### 2026-11-13 — fix batch P2A: pacing A (the quiet metric, camps respawn on time, the monster bars the obstacle, heroes explore walkable fog, timer carry)
 Gameplay batch, the first half of the pacing plan P2 (the design panel on the user's "it should not
 feel like waiting"; the review3 walkthrough found the heroes side quiet for 64-80 % of a round).

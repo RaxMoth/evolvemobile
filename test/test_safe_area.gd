@@ -1,13 +1,17 @@
 extends TestCase
 
 ## The display's safe area (review components-3, README "Safe area"): SafeArea
-## maps DisplayServer.get_display_safe_area() into the viewport, MenuRoot and
-## the MatchHud's Root fit themselves inside it. No device or simulator is
+## maps DisplayServer.get_display_safe_area() into the viewport, MenuRoot, the
+## MatchHud's Root and the result screen fit themselves inside it, and what lies
+## behind them (backgrounds, scrims, sheets: SafeBleed) still reaches the edges
+## of the screen. Round buttons take a near miss (RoundButton). No device or simulator is
 ## at hand, so the display is faked: the pure mapping gets a phone's numbers,
 ## and SafeArea.simulated feeds the screens an inset.
 
 const MENU_ROOT := preload("res://Scenes/UI/Screens/MenuRoot.tscn")
 const HUD := preload("res://Scenes/UI/Hud/MatchHud.tscn")
+const RESULT := preload("res://Scenes/UI/Screens/MatchResultScreen.tscn")
+const SETTINGS := preload("res://Scenes/UI/Settings/SettingsScreen.tscn")
 ## A 1179x2556 px phone with its camera island and home indicator: the safe
 ## area starts 177 px down and ends 102 px above the bottom edge.
 const PHONE := Vector2i(1179, 2556)
@@ -100,3 +104,97 @@ func test_the_match_hud_fits_inside_the_safe_area() -> void:
 	assert_true(pause.get_global_rect().position.y < FAKE.x, "a new inset applies (a resize asks again)")
 	hud.queue_free()
 	await wait_frames(1)
+
+
+func test_the_result_screen_fits_inside_the_safe_area() -> void:
+	var height := get_viewport().get_visible_rect().size.y
+	SafeArea.simulated = FAKE
+	var screen := RESULT.instantiate() as MatchResultScreen
+	screen.changes_scene = false
+	add_child(screen)
+	await wait_frames(2)
+	var ribbon := screen.get_node(^"%Ribbon") as Control
+	var again := screen.get_node(^"%PlayAgain") as Control
+	assert_true(ribbon.get_global_rect().position.y >= FAKE.x, "the ribbon is clear of the notch (%.0f)" % ribbon.get_global_rect().position.y)
+	assert_true(again.get_global_rect().end.y <= height - FAKE.y + 0.5, "the buttons are clear of the home indicator (%.0f)" % again.get_global_rect().end.y)
+	_assert_edge_to_edge(screen.get_node(^"%Scrim") as Control, "the result's scrim")
+	screen.queue_free()
+	await wait_frames(1)
+
+
+func test_backgrounds_and_scrims_reach_the_screens_edges() -> void:
+	var height := get_viewport().get_visible_rect().size.y
+	SafeArea.simulated = FAKE
+	var root := MENU_ROOT.instantiate() as MenuRoot
+	add_child(root)
+	await wait_frames(2)
+	for screen: Control in [root.lobby, root.hero_roster, root.monster_roster, root.detail, root.growth, root.codex]:
+		var ground := screen.get_node(^"Background") as Control
+		assert_near(ground.get_global_rect().position.y, 0.0, 0.5, "%s: the ground runs on behind the notch" % screen.name)
+		assert_near(ground.get_global_rect().end.y, height - FAKE.y, 0.5, "%s: below, the nav bar's ground goes on" % screen.name)
+	_assert_edge_to_edge(root.pre_round.get_node(^"Background") as Control, "the pre-round's ground")
+	_assert_edge_to_edge(root.pre_round.get_node(^"%Scrim") as Control, "the quarry sheet's scrim")
+	_assert_edge_to_edge(root.unlock_sheet.get_node(^"%Scrim") as Control, "the unlock sheet's scrim")
+	root.queue_free()
+	await wait_frames(1)
+	AudioManager.stop_music()
+	var hud := HUD.instantiate() as MatchHud
+	add_child(hud)
+	await wait_frames(3)
+	_assert_edge_to_edge(hud.pause_menu().get_node(^"%Scrim") as Control, "the pause menu's scrim")
+	hud.queue_free()
+	await wait_frames(1)
+
+
+func test_a_sheet_reaches_the_edge_and_keeps_its_buttons_above_it() -> void:
+	var height := get_viewport().get_visible_rect().size.y
+	var plain := await _open_settings(Vector2.ZERO)
+	var close_plain := (plain.get_node(^"%Close") as Control).get_global_rect()
+	var sheet_plain := (plain.get_node(^"Slide/Sheet") as Control).get_global_rect()
+	assert_near(sheet_plain.end.y, height, 0.5, "no inset: the sheet ends at the edge as before")
+	assert_false((plain.get_node(^"Slide/Sheet/VBox/SafeSpacer") as Control).visible, "and has no spacer")
+	plain.free()
+	var inset := await _open_settings(FAKE)
+	var close := (inset.get_node(^"%Close") as Control).get_global_rect()
+	var sheet := (inset.get_node(^"Slide/Sheet") as Control).get_global_rect()
+	assert_near(sheet.end.y, height, 0.5, "the sheet's ground runs on to the edge")
+	assert_near(close.end.y, close_plain.end.y - FAKE.y, 1.0, "its buttons move up by the home indicator")
+	assert_near(sheet.position.y, sheet_plain.position.y - FAKE.y, 1.0, "with everything above them")
+	inset.free()
+
+
+func test_round_buttons_take_a_near_miss() -> void:
+	var hud := HUD.instantiate() as MatchHud
+	add_child(hud)
+	await wait_frames(3)
+	var pause := hud.get_node(^"%Pause") as RoundButton
+	var speed := hud.get_node(^"%Speed") as RoundButton
+	# 44 pt on a 390 pt wide iPhone, whose canvas is 720 px wide.
+	assert_true(pause.size.y + pause.slop.y * 2.0 >= 44.0 * 720.0 / 390.0, "a thumb's height")
+	assert_true(pause._has_point(Vector2(30.0, -10.0)), "a press just above counts")
+	assert_false(pause._has_point(Vector2(30.0, -20.0)), "one further off does not")
+	var gap := speed.position.x - (pause.position.x + pause.size.x)
+	assert_true(pause.slop.x + speed.slop.x <= gap, "neighbours never share a press (gap %.0f)" % gap)
+	hud.queue_free()
+	await wait_frames(1)
+
+
+## The settings sheet in a frame that keeps inside `inset`, as the menu and the
+## HUD hold it, slid in.
+func _open_settings(inset: Vector2) -> Control:
+	SafeArea.simulated = inset
+	var frame := Control.new()
+	frame.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(frame)
+	SafeArea.fit(frame)
+	var sheet := SETTINGS.instantiate() as SettingsScreen
+	frame.add_child(sheet)
+	sheet.tree_exited.connect(frame.queue_free)
+	await wait_seconds(SettingsScreen.SLIDE_TIME + 0.1)
+	return sheet
+
+
+func _assert_edge_to_edge(control: Control, what: String) -> void:
+	var height := get_viewport().get_visible_rect().size.y
+	assert_near(control.get_global_rect().position.y, 0.0, 0.5, "%s starts at the top edge" % what)
+	assert_near(control.get_global_rect().end.y, height, 0.5, "%s ends at the bottom edge" % what)

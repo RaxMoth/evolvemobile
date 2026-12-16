@@ -1,0 +1,53 @@
+name: Set up Godot
+description: Downloads the Godot editor and one export template, checks their SHA-512 and puts the editor's path into $GODOT.
+
+inputs:
+  template:
+    description: File to take out of the export templates archive (ios.zip, android_release.apk)
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Install Godot
+      shell: bash
+      env:
+        # New version: change it here together with the three checksums from
+        # https://github.com/godotengine/godot-builds/releases/download/<version>/SHA512-SUMS.txt
+        GODOT_VERSION: 4.7.2-stable
+        SHA512_MACOS: 38aa16e5bba2083941fc5b3e54be0089bd4cc35e32415f5b9fd9a8a6a7b9818255d44532ea8ef94b5aef56c4b407c2d634fa4f657e4ebe681ebbf59b7bac69ca
+        SHA512_LINUX: 9aa00f7a605200940bce3027a567b782f49bd8e940dd06ae9e987bd65aee1b1467edd56ed84fcdcbdd44354bf613bdbb4e5d2913e925850368e150c59ed54c65
+        SHA512_TEMPLATES: ca4d71c4d7b81dfc15d1a98baa07534aa95b03fdda78a0075b06672e1648d2e5f40980c9adc28d23e1b92e732ee7bf3461997aa804af74ec2fcd7a93ccb84079
+        TEMPLATE: ${{ inputs.template }}
+      run: |
+        work="$RUNNER_TEMP/godot"
+        mkdir -p "$work"
+
+        fetch() { # <file> <sha512>
+          curl --fail --silent --show-error --location --retry 5 --retry-all-errors \
+            --output "$work/$1" \
+            "https://github.com/godotengine/godot-builds/releases/download/$GODOT_VERSION/$1"
+          echo "$2  $work/$1" | shasum -a 512 --check
+        }
+
+        if [ "$RUNNER_OS" = macOS ]; then
+          editor="Godot_v${GODOT_VERSION}_macos.universal.zip"
+          fetch "$editor" "$SHA512_MACOS"
+          godot="$work/Godot.app/Contents/MacOS/Godot"
+          data="$HOME/Library/Application Support/Godot"
+        else
+          editor="Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          fetch "$editor" "$SHA512_LINUX"
+          godot="$work/${editor%.zip}"
+          data="${XDG_DATA_HOME:-$HOME/.local/share}/godot"
+        fi
+        unzip -q "$work/$editor" -d "$work"
+
+        archive="Godot_v${GODOT_VERSION}_export_templates.tpz"
+        fetch "$archive" "$SHA512_TEMPLATES"
+        templates="$data/export_templates/${GODOT_VERSION/-/.}"
+        mkdir -p "$templates"
+        unzip -q -j "$work/$archive" "templates/$TEMPLATE" -d "$templates"
+
+        "$godot" --version
+        echo "GODOT=$godot" >> "$GITHUB_ENV"
