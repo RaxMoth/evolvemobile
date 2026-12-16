@@ -3,7 +3,8 @@ class_name EntityBase
 
 ## EntityBase - Base class for all NPCs (Heroes, Monsters, Mobs)
 ## Handles combat, movement, targeting, and state management
-## Uses godotstatecharts for AI state machine (Idle → Approach → Fight → Dead)
+## Uses godotstatecharts for AI state machine (Idle → Approach → Fight →
+## Dead, and Withdraw out of Approach and Fight: CombatInstinct)
 
 # ============================================
 # SECTION 1: EXPORTS & CONFIGURATION
@@ -13,6 +14,9 @@ signal died
 ## never read by gameplay. `ability` is null for a mob's basic swing.
 signal ability_cast(ability: AbilityBase, target: Node)
 signal damaged(packet: DamagePacket)
+## A feeling the fighter shows over its head (CombatInstinct: alert, scared,
+## hurt, regroup); drawn by the Hud's MoodBubble.
+signal mood_shown(mood: StringName)
 
 @export_group("Detection")
 @export var detection_radius: float = 172.0
@@ -89,6 +93,11 @@ signal damaged(packet: DamagePacket)
 ## %LevelBadge, the HUD's Pill); mob scenes resolve null.
 @onready var lv_label: Label = get_node_or_null("%LVLabel") as Label
 @onready var screen_notifier: VisibleOnScreenNotifier2D = %ScreenNotifier
+## When this fighter leaves a fight and comes back (heroes and the monster;
+## null for mobs).
+@onready var instinct: CombatInstinct = get_node_or_null(^"%Instinct") as CombatInstinct
+## The chart's Withdraw state; is_withdrawing() asks it, so no flag mirrors it.
+@onready var _withdraw_state: StateChartState = get_node_or_null(^"StateChart/CompoundState/Withdraw") as StateChartState
 
 # ============================================
 # SECTION 3: INSTANCE VARIABLES
@@ -246,6 +255,8 @@ func _tick(delta: float) -> void:
 		_stun_timer = maxf(_stun_timer - delta, 0.0)
 		return
 	_pre_tick(delta)
+	if instinct != null and not is_withdrawing():
+		instinct.think(delta)
 	state_chart.step()
 
 
@@ -302,6 +313,9 @@ func _on_approach_state_stepped() -> void:
 func _on_fight_state_stepped() -> void:
 	_on_fight_state_processing(_tick_delta)
 
+func _on_withdraw_state_stepped() -> void:
+	_on_withdraw_state_processing(_tick_delta)
+
 func _on_screen_entered() -> void:
 	TickScheduler.set_on_screen(self, true)
 
@@ -357,6 +371,8 @@ func _on_damage_taken(packet: DamagePacket) -> void:
 	"help!" broadcast) and call super._on_damage_taken(packet)."""
 	if flinch_duration > 0.0:
 		_flinch_timer = flinch_duration
+	if instinct != null:
+		instinct.note_damage(packet.amount)
 	damaged.emit(packet)
 
 func _update_detection_radius() -> void:
@@ -416,6 +432,33 @@ func _can_act() -> bool:
 func is_alive() -> bool:
 	"""Check if entity is alive. Must override in child classes."""
 	push_error("is_alive() not implemented in " + name)
+	return false
+
+## Heals this entity itself (lifesteal, the breath it catches out of a fight).
+## Heroes and the monster override it.
+func heal_self(_amount: float) -> void:
+	pass
+
+## Shows a feeling over the head (CombatInstinct).
+func show_mood(mood: StringName) -> void:
+	mood_shown.emit(mood)
+
+## Whether the instinct may take this fighter out of a fight at all. MonsterBase
+## narrows it: a taunted or a farming monster follows other rules.
+func fights_by_instinct() -> bool:
+	return is_alive()
+
+## A fight it did not look for and would rather run from (MonsterBase).
+func wants_to_flee() -> bool:
+	return false
+
+## Whether it can break off this moment (MonsterBase: not mid-dash or leap).
+func can_break_off() -> bool:
+	return true
+
+## The other side's fighter: the monster to a hero, a hero to the monster.
+## Hit and run and the team's fall-back are for it, not for a camp's mobs.
+func is_worthy_foe(_node: Node) -> bool:
 	return false
 
 func _receive_damage(_packet: DamagePacket) -> void:
@@ -746,9 +789,10 @@ func _on_detection_area_area_entered(area: Area2D) -> void:
 	if best_target_area:
 		_engage(best_target_area)
 
-## Called when an area exits detection range
+## Called when an area exits detection range. A withdrawing fighter keeps the
+## enemy it left: it means to come back.
 func _on_detection_area_area_exited(area: Area2D) -> void:
-	if target == area:
+	if target == area and not is_withdrawing():
 		_reevaluate_current_target(switch_threshold_approach)
 
 # ============================================
@@ -830,6 +874,22 @@ func move_toward_point(target_pos: Vector2, speed: float, delta: float) -> bool:
 		return false
 	global_position = wanted
 	return true
+
+## Walk to `point` along the navigation path (straight without a map).
+func walk_to(point: Vector2, speed: float, delta: float) -> void:
+	if is_instance_valid(navigation_agent_2d) and GameUtils.usable_nav_map(get_world_2d()).is_valid():
+		_set_nav_target_lazy(point)
+		_steer_along_nav(speed, delta)
+	else:
+		move_toward_point(point, speed, delta)
+
+func look_at_target(delta: float) -> void:
+	if is_target_valid():
+		_face(target.global_position - global_position, delta)
+
+## Ground this entity can stand on (the navigation mesh; anywhere without one).
+func is_open_ground(point: Vector2) -> bool:
+	return GameUtils.is_on_nav(get_world_2d(), point)
 
 func _move_toward_target(speed: float, delta: float) -> void:
 	"""Navigate toward current target"""
@@ -976,6 +1036,8 @@ func _on_idle_state_entered() -> void:
 	"""Entered Idle state - reset idle timers and check for enemies"""
 	_idle_timer = 0.0
 	_idle_goal = global_position
+	if instinct != null:
+		instinct.new_engagement()
 	_check_for_nearby_enemies()
 
 ## The one idle-wander loop for every entity: subclasses change only where it
@@ -1021,14 +1083,43 @@ func _on_approach_state_entered() -> void:
 	if not is_target_valid():
 		_check_for_nearby_enemies()
 
+## Out of the fight for a moment: CombatInstinct decides where to and for how
+## long. A target that died meanwhile ends it.
+func _on_withdraw_state_entered() -> void:
+	_last_nav_target_pos = Vector2(INF, INF)
+
+func _on_withdraw_state_exited() -> void:
+	if instinct != null:
+		instinct.left_withdraw()
+
+func _on_withdraw_state_processing(delta: float) -> void:
+	if not is_target_valid():
+		_drop_lost_target(CombatEvents.ENEMY_EXITED)
+	elif instinct == null:
+		state_chart.send_event(CombatEvents.RETURN_TO_FIGHT)
+	else:
+		instinct.step_withdraw(delta)
+
+## Out of the fight on purpose (the chart's Withdraw state).
+func is_withdrawing() -> bool:
+	return _withdraw_state != null and _withdraw_state.active
+
 ## Process Approach state - chase target and periodically re-evaluate
 func _on_approach_state_processing(delta: float) -> void:
 	if not is_target_valid():
 		_drop_lost_target(CombatEvents.ENEMY_EXITED)
 		return
 
+	if instinct != null and instinct.hangs_back(delta):
+		look_at_target(delta)  # the guardian goes in first
+		return
+
 	if range_to(target_entity) <= fight_enter_range():
 		state_chart.send_event(CombatEvents.ENEMY_FIGHT)
+		return
+
+	if instinct != null and instinct.holds_the_line():
+		look_at_target(delta)
 		return
 
 	# Periodic target re-evaluation while chasing
@@ -1152,9 +1243,10 @@ func _hold_fight_side(delta: float) -> bool:
 		return true  # on my side: stand and swing
 	var bonus: float = reach_bonus_of(target_entity)
 	var ring: float = clampf(from_target.length(), min_distance + bonus, attack_range + bonus)
-	var step: float = strafe_speed * delta / maxf(ring, 1.0)
+	var speed: float = instinct.station_speed() if instinct != null else strafe_speed
+	var step: float = speed * delta / maxf(ring, 1.0)
 	var aim: float = from_target.angle() + clampf(turn, -step, step)
-	move_toward_point(centre + Vector2.from_angle(aim) * ring, strafe_speed, delta)
+	move_toward_point(centre + Vector2.from_angle(aim) * ring, speed, delta)
 	return true
 
 func _on_fight_logic(_delta: float) -> void:

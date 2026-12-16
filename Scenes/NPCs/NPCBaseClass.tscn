@@ -114,6 +114,33 @@ to = NodePath("../../Idle")
 event = &"target_lost"
 delay_in_seconds = "0.0"
 
+[node name="ToWithdraw" type="Node" parent="StateChart/CompoundState/Approach"]
+script = ExtResource("6_1wtkv")
+to = NodePath("../../Withdraw")
+event = &"break_off"
+delay_in_seconds = "0.0"
+
+[node name="ToWithdraw" type="Node" parent="StateChart/CompoundState/Fight"]
+script = ExtResource("6_1wtkv")
+to = NodePath("../../Withdraw")
+event = &"break_off"
+delay_in_seconds = "0.0"
+
+[node name="Withdraw" type="Node" parent="StateChart/CompoundState"]
+script = ExtResource("5_4yoai")
+
+[node name="ToApproach" type="Node" parent="StateChart/CompoundState/Withdraw"]
+script = ExtResource("6_1wtkv")
+to = NodePath("../../Approach")
+event = &"return_to_fight"
+delay_in_seconds = "0.0"
+
+[node name="ToIdle" type="Node" parent="StateChart/CompoundState/Withdraw"]
+script = ExtResource("6_1wtkv")
+to = NodePath("../../Idle")
+event = &"enemy_exited"
+delay_in_seconds = "0.0"
+
 [node name="Dead" type="Node" parent="StateChart/CompoundState"]
 script = ExtResource("5_4yoai")
 
@@ -150,6 +177,9 @@ texture = ExtResource("9_shadow")
 [connection signal="state_stepped" from="StateChart/CompoundState/Approach" to="." method="_on_approach_state_stepped"]
 [connection signal="state_entered" from="StateChart/CompoundState/Fight" to="." method="_on_fight_state_entered"]
 [connection signal="state_stepped" from="StateChart/CompoundState/Fight" to="." method="_on_fight_state_stepped"]
+[connection signal="state_entered" from="StateChart/CompoundState/Withdraw" to="." method="_on_withdraw_state_entered"]
+[connection signal="state_exited" from="StateChart/CompoundState/Withdraw" to="." method="_on_withdraw_state_exited"]
+[connection signal="state_stepped" from="StateChart/CompoundState/Withdraw" to="." method="_on_withdraw_state_stepped"]
 [connection signal="state_entered" from="StateChart/CompoundState/Dead" to="." method="_on_dead_state_entered"]
 [connection signal="screen_entered" from="ScreenNotifier" to="." method="_on_screen_entered"]
 [connection signal="screen_exited" from="ScreenNotifier" to="." method="_on_screen_exited"]

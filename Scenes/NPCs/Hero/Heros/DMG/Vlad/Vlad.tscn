@@ -1,4 +1,4 @@
-[gd_scene load_steps=9 format=3 uid="uid://cfox5ujt4kpt7"]
+[gd_scene load_steps=10 format=3 uid="uid://cfox5ujt4kpt7"]
 
 [ext_resource type="PackedScene" uid="uid://bvyrcj7lkc1k6" path="res://Scenes/NPCs/Hero/HeroBaseClass.tscn" id="1_g8gcj"]
 [ext_resource type="Resource" uid="uid://m2m6oqcsafle" path="res://Scenes/NPCs/Hero/Heros/DMG/Vlad/Vlad_stat.tres" id="2_aqsnw"]
@@ -8,6 +8,7 @@
 [ext_resource type="Resource" uid="uid://d4m3ntk0yrv1g" path="res://Scenes/NPCs/Hero/Heros/DMG/Vlad/Abilities/ult/ult.tres" id="6_dmu8j"]
 [ext_resource type="PackedScene" path="res://Assets/Characters/vlad/vlad_body.tscn" id="7_body"]
 [ext_resource type="Resource" path="res://Assets/Characters/vlad/vlad_motion.tres" id="8_motion"]
+[ext_resource type="Resource" path="res://Scenes/NPCs/Hero/Heros/DMG/Vlad/vlad_temperament.tres" id="20_temper"]
 
 [node name="Vlad" instance=ExtResource("1_g8gcj")]
 hold_fight_side = true
@@ -28,6 +29,9 @@ position = Vector2(0, -64)
 
 [node name="Sprite2D" parent="." index="3"]
 visible = false
+
+[node name="Instinct" parent="."]
+temperament = ExtResource("20_temper")
 
 [node name="Rig" parent="." index="10" node_paths=PackedStringArray("body")]
 body = NodePath("VladBody")

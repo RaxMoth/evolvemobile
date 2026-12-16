@@ -94,6 +94,14 @@ Max's priorities in order of importance:
 - AI executes the player's plan
 - Victory through smart preparation, not quick reflexes
 
+### A Fight Is a Skirmish, Not a Brawl
+- README "Fight Identity" is the measure: clash, break off, breathe, come back
+- A fighter's character is data: its `CombatTemperament` (`*_temperament.tres` next to its scene)
+- When it leaves and where it goes is decided in one place, `CombatInstinct`; the state is the
+  chart's `Withdraw`, never a flag
+- Every big attack gives a warning (`AbilityBase.is_in_danger` / `danger_exit`), so the AI can read it
+  and the watcher can see it being read
+
 ### Asymmetric Power Curves
 - **Heroes**: start strong (~39 DPS combined), grow slowly (100 XP per level)
 - **Monster**: starts weak (Grount Stage 1: 800 HP), evolves twice (Stage 3: 2200 HP)
@@ -118,6 +126,7 @@ res://
 ├── Scenes/
 │   ├── NPCs/
 │   │   ├── npc_base_class.gd + NPCBaseClass.tscn   (EntityBase: chart, Rig, HP bar)
+│   │   ├── combat_instinct.gd                      (CombatInstinct: leaving a fight and coming back)
 │   │   ├── roster.tres                              (Roster: every playable character)
 │   │   ├── Hero/      hero_base_class.gd, hero_stats.gd, stat_component.gd,
 │   │   │              hero_exploration_controller.gd, Abilities/, Heros/<role>/<Hero>/
@@ -307,7 +316,8 @@ which is why presentational changes keep the determinism trace byte-identical.
 **Pattern**: `godot_state_charts` for entity AI; the chart owns all state.
 
 ```gdscript
-States: Idle → Approach → Fight → Dead   (+ Dead → Idle on CombatEvents.RESET for pooled mobs;
+States: Idle → Approach → Fight → Dead   (+ Approach / Fight → Withdraw → Approach: CombatInstinct;
+        Dead → Idle on CombatEvents.RESET for pooled mobs;
                                           monsters also have Scattered: Nyxa's Vampiric Rebirth)
 
 # EntityBase. The chart's active state is STEPPED by the TickScheduler autoload

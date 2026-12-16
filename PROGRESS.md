@@ -92,7 +92,13 @@ anything (see "Verification gate").
 - [ ] **Decisions for the user** and **Placeholder copy** below (user step): each entry names the
       default that ships. The user accepted the list as it stood on 2026-11-11; the open list holds
       what came after.
-- [ ] **Balance after P2A** — P2A (camps respawn on time, obstacles, walkable fog) moved threat 0
+- [ ] **Re-record the trace baselines on the dev Mac** (user step): Fight Identity (2026-12-16)
+      changes every fight on purpose, and the hashes are only valid from that machine:
+      `MONSTER=all RECORD_DIR=tools/baselines tools/sim_trace.sh > /dev/null`.
+- [ ] **Nyxa at Opponent Threat 3**: 33 % hero wins (48 seeds), 2 points under the 35-65 % band since
+      Fight Identity; her S3 breath or her `ai_build_order`'s third step is the place to look.
+- [ ] **Balance after P2A** (done for threat 0 by Fight Identity's retune, 2026-12-16; the round
+      length is left) — P2A (camps respawn on time, obstacles, walkable fog) moved threat 0
       at 24 seeds (heroes side) from 46 / 58 / 38 % hero wins to 46 / 75 / 79 % (Grount / Nyxa /
       Gorrak): the heroes find Nyxa and Gorrak at Stage I-II in 15 of 24 matches (was 8 and 11)
       and win those. Gorrak's median match is 262 game s (218 real), under the 346 s floor of the
@@ -179,6 +185,16 @@ list holds what was added after that review, and entries a later batch changed (
 ### Open (added or changed after the review of 2026-11-11)
 
 Gameplay:
+- **Fight Identity** (2026-12-16, on the user's "there's just basically stat checking, no
+  strategy, no going back, hiding"): the README section of that name says what a fight is and gives
+  every fighter a character. The calls made there, each one number in a `*_temperament.tres`:
+  who breaks off when, how long they stay out, that both sides recover a little out of the fight
+  (heroes and monsters), that Irelia never dodges and leaves last, that Vlad stays in below 28 % HP,
+  that the last hero never runs, that a farming monster bolts from its hunters, that charges are
+  announced for 0.4-0.5 s. The fighting takes about twice as long as before (median 65-102 s instead
+  of 26-40 s); if it drags, shorten `break_time`.
+- **The bubble over a fighter's head** (2026-12-16) shows why it leaves: alert, scared, hurt,
+  falling back. Pictures only, no text. Option: off (`Mood` in the two base scenes).
 - **Camps respawn on time** (P2A): a dead mob comes back 40 s after its death whether or not
   anyone is near, live when its camp is active then, else into the camp's virtual count. Before,
   a camp that was cleared and left read as empty to the monster's camp choice for the rest of the
@@ -646,7 +662,7 @@ Look and feel:
 ## Verification gate
 
 Every change passes `tools/lint.sh` (errors=0; every GDScript warning is an error there) and
-`tools/run_tests.sh` (exit 0; 759 tests: 758 passed, 1 skipped headless, the run exits with nothing
+`tools/run_tests.sh` (exit 0; 786 tests: 785 passed, 1 skipped headless, the run exits with nothing
 leaked; the log's only `ERROR` lines are the 4 the tests announce with `expect_error`, so any other
 fails a test). A change that must not alter gameplay also keeps the determinism trace byte-identical:
 `MONSTER=all BASELINE_DIR=tools/baselines tools/sim_trace.sh > <new trace>` (exit 0): seeds 1-3 ×
@@ -709,6 +725,9 @@ Threat 0, fresh save, 48 seeds (`MONSTER=<id> tools/sim.sh 48 <side> 6`), hero w
 | Grount (P2A, 24 seeds, heroes side) | 46 % | | 0 | 309 s | first contact 292 s; camps respawn on time, obstacles, walkable fog |
 | Nyxa (P2A, 24 seeds, heroes side) | 75 % | | 0 | 334 s | first contact 283 s; 15 of 24 at Stage I-II (was 8) |
 | Gorrak (P2A, 24 seeds, heroes side) | 79 % | | 0 | 283 s | first contact 212 s; median match 262 s |
+| **Grount** (Fight Identity, 48 seeds) | **46 %** | **46 %** | 1 / 1 | 294 / 294 s | first contact 290 s; measured on the Windows PC (Godot 4.7.0) |
+| **Nyxa** (Fight Identity, 48 seeds) | **58 %** | **56 %** | 1 / 1 | 345 / 344 s | first contact 310 s |
+| **Gorrak** (Fight Identity, 48 seeds) | **52 %** | **54 %** | 2 / 1 | 353 / 352 s | first contact 262 / 263 s |
 
 R1 (`MONSTER=all tools/sim.sh 12 <side> 2`, the parent `524536a` run the same way): River's staff
 healed for the first time (`staff_heals`: 207-225 heals in 12 matches against Grount or Gorrak
@@ -903,6 +922,43 @@ of 0.28 s, +12 % checks), and a camp choice with obstacles costs 0.24 ms (0.10 m
       uses `GameManager.killer_side`; the sim could use the same rule. Low priority.
 
 ## Changelog
+### 2026-12-16 — feat: Fight Identity, fighters with a character who leave a fight and come back
+
+The user: "the fighting is not intuitive", "if the heroes and the monsters are colliding to each
+other, there is no back and forth". Measured first (72 matches): 57 of 72 fights were one single
+clash, everybody stood still 72-90 % of it, and nobody ever left one.
+
+- **The spec**: README "Fight Identity" names the genre (hunt auto-battler, a skirmish, not a brawl),
+  the rhythm (clash, break off, breathe, come back), its five rules and the seven characters.
+- **The system**: `CombatTemperament` (data, one `.tres` per fighter) and `CombatInstinct` (a node on
+  heroes and monsters). The state chart has a new state, `Withdraw`, left and entered by
+  `RETURN_TO_FIGHT` / `BREAK_OFF`; no flag mirrors it. Reasons to leave: dodge, panic, hit and run,
+  wounds, the team's fall-back, a farming monster's flight.
+- **Going somewhere sensible**: the healer, the guardian, behind a wall; every place is on the
+  navigation mesh with a path that does not lead past the enemy. With no way out they turn and fight.
+- **Warnings**: Ram Dash and Shadow Swoop are announced (0.5 / 0.4 s, the lane fills up); the slam's
+  circle and the swarm can be read by the AI too (`AbilityBase.is_in_danger` / `danger_exit`). A stun
+  during the warning breaks the charge.
+- **The team** falls back together when it is losing (`TeamBlackboard.call_regroup`), Irelia last.
+  The aggression dial now also sets how early heroes leave.
+- **The monsters** let go of who got away and pick their prey by character (`_prey_score`); the HUD's
+  pill reads RETREAT while one runs.
+- **Seen on screen**: `MoodBubble` over the head, drawn with palette colours.
+- **Retune**: the heroes dodge now, which first gave them 83 % against Grount. Grount, Nyxa and
+  Gorrak recover 2.8 / 1.8 / 1.8 % HP per second out of a fight, can bolt again after 6 / 6 / 10 s,
+  and Grount charges about once per clash (`fight_ability_2_interval` 15 -> 8, by far the strongest
+  lever: 9 s gave 60 %, 7 s 52 % and 25 % at threat 3).
+- **Tools**: `fight` in every sim row (`tools/fight_stats.gd`), `fight_log=<file>` on `sim_match.gd`.
+- **Result**: 48 seeds a side: hero wins 46 / 46, 58 / 56 and 52 / 54 % (Grount, Nyxa, Gorrak; heroes
+  side / monster side), all inside 40-60 %. One-clash fights 57 of 72 -> 27 of 144, clashes per fight
+  1.2 -> 3.0-4.6, the monster stands still 42-52 % of a fight instead of 85-90 %, Vlad 16-19 % instead
+  of 72-89 %. Opponent Threat 1-4: 11 of 12 cells inside
+  35-65 %, Nyxa at threat 3 at 33 % (48 seeds).
+- **Verified** on Godot 4.7.0 on Windows: lint errors=0; 785 passed, 0 failed, 1 skipped. Films of fights looked at for all three monsters.
+  Frame cost over whole matches (`bench_match.gd`, seeds 1-4, old tree against new): mean 1.83 ->
+  1.85 ms, p99 4.0 -> 4.3 ms.
+  Not done here: the trace baselines (Mac only, Backlog) and a look on a real phone.
+
 ### 2026-12-16 — feat: ready for the iPhone, iOS build and TestFlight upload
 
 - **Screen edges**: the match result ignored the safe area (its ribbon sat under the camera island,

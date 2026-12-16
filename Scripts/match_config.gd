@@ -69,6 +69,12 @@ func auto_ult_panic_hp_pct() -> float:
 	return lerpf(0.15, 0.4, aggression)
 
 
+## Scales the HP share at which a hero breaks off (CombatTemperament.break_hp_pct)
+## and the team falls back: 1 at the middle, later the more aggressive.
+func caution() -> float:
+	return lerpf(1.5, 0.5, aggression)
+
+
 ## Target-score bonus for mobs (vs. the fixed 100 for heroes/monster).
 func priority_mob() -> float:
 	return lerpf(20.0, 120.0, farming)

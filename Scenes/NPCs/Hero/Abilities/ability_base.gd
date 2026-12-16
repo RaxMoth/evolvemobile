@@ -135,6 +135,30 @@ func is_channeling() -> bool:
 	return false
 
 
+## The Body circle of a standard fighter: an attack hits whoever it touches.
+const BODY_RADIUS: float = 31.0
+
+
+## The enemy's senses (CombatInstinct): true while this ability is announced or
+## under way and would hit a fighter standing at `at`, or within `margin` px of
+## there. Default: it gives no warning.
+func is_in_danger(_caster: Node2D, _at: Vector2, _margin: float) -> bool:
+	return false
+
+
+## The nearest point `margin` px outside the announced attack.
+func danger_exit(_caster: Node2D, at: Vector2, _margin: float) -> Vector2:
+	return at
+
+
+## danger_exit of a circle: straight out from its centre.
+static func circle_exit(center: Vector2, radius: float, at: Vector2) -> Vector2:
+	var off: Vector2 = at - center
+	if off.length() >= radius:
+		return at
+	return center + (off.normalized() if off.length_squared() > 1.0 else Vector2.RIGHT) * radius
+
+
 ## How far this ability reaches from the caster (gap-close / slam checks).
 func get_reach() -> float:
 	return ability_range

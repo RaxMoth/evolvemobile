@@ -6,6 +6,7 @@
 
 [resource]
 script = ExtResource("1_dash")
+windup = 0.4
 dash_distance = 260.0
 dash_speed = 700.0
 dash_stop_short = -60.0

@@ -297,6 +297,7 @@ func test_a_swoop_ends_when_the_bats_scatter() -> void:
 			ended[0] += 1
 	EventBus.ability_event.connect(on_event)
 	var hp: float = v.get_health()
+	swoop.windup = 0.0
 	assert_true(n._cast("ability_2", swoop, v), "she swoops at the hero")
 	await wait_frames(2)
 	assert_true(swoop.is_dashing, "in flight")
@@ -376,7 +377,7 @@ func test_echo_strike_passes_the_target_twice() -> void:
 		assert_eq(swoop.debug_tag(), "echo" if owned else "")
 		var hp: float = v.get_health()
 		assert_true(n._cast("ability_2", swoop, v))
-		await wait_seconds(1.0)
+		await wait_seconds(swoop.windup + 1.0)
 		assert_false(swoop.is_dashing, "the swoop ended")
 		losses.append(hp - v.get_health())
 		if owned:

@@ -887,6 +887,8 @@ func _cast(ability_name: String, ability: AbilityBase, cast_target: Node2D) -> b
 		if ability_name == "ability_2":
 			_ability_2_rest = strategy_profile.fight_ability_2_interval
 	EventBus.notify_ability_cast(self, ability, cast_target)
+	if instinct != null and ability_name == "ability_1" and is_worthy_foe(cast_target):
+		instinct.note_strike()
 	return true
 
 
@@ -896,6 +898,44 @@ func _cast(ability_name: String, ability: AbilityBase, cast_target: Node2D) -> b
 
 func _strategy_enabled() -> bool:
 	return strategy_profile != null and strategy_profile.enabled
+
+
+## Its instinct takes it in and out of fights with heroes; mobs are the
+## strategy's business (rest, barred camps), and a taunt holds it.
+func fights_by_instinct() -> bool:
+	return super.fights_by_instinct() and _strategy_enabled() and _get_taunter() == null \
+			and is_target_valid() and is_worthy_foe(target_entity)
+
+
+## Cornered into a fight its strategy did not look for: heroes on a farming or
+## resting monster, or a second one at an ambush.
+func wants_to_flee() -> bool:
+	return is_target_valid() and is_worthy_foe(target_entity) and not _looks_for(target as Node2D)
+
+
+func can_break_off() -> bool:
+	return not _is_busy()
+
+
+func is_worthy_foe(node: Node) -> bool:
+	return node != null and node.is_in_group("Hero")
+
+
+## What the heroes' instinct asks: would one of my announced attacks hit a
+## fighter standing at `at` (within `margin` px)?
+func is_in_danger(at: Vector2, margin: float) -> bool:
+	for a: AbilityBase in [ability_1, ability_2, ability_3]:
+		if a != null and a.is_in_danger(self, at, margin):
+			return true
+	return false
+
+
+## The nearest point out of the announced attack `at` lies in.
+func danger_exit(at: Vector2, margin: float) -> Vector2:
+	for a: AbilityBase in [ability_1, ability_2, ability_3]:
+		if a != null and a.is_in_danger(self, at, margin):
+			return a.danger_exit(self, at, margin)
+	return at
 
 
 ## Pure decision from the current situation (no transitions are stored):
@@ -1021,6 +1061,25 @@ func _score_target(target_node: Node2D) -> float:
 				score += 60.0 if _heroes_near == 0 else -200.0
 		Strategy.HUNT:
 			score += 50.0 if is_hero else -40.0
+	if is_hero:
+		score += _prey_score(target_node)
+	return score
+
+
+## My taste in heroes (CombatTemperament "Prey"): the one who stands alone, the
+## hurt one, and how soon I let one go who got away.
+func _prey_score(hero: Node2D) -> float:
+	var t: CombatTemperament = instinct.temperament if instinct != null else null
+	if t == null:
+		return 0.0
+	var score: float = 0.0
+	var h := hero as EntityBase
+	if h != null:
+		score += t.prey_hurt * (1.0 - h.get_health() / maxf(h.get_max_health(), 1.0))
+		if h.is_withdrawing() and range_to(h) > attack_range:
+			score -= t.let_go
+	if t.prey_alone > 0.0 and EntityRegistry.count_within(EntityRegistry.heroes, hero.global_position, t.prey_alone_radius, 2) < 2:
+		score += t.prey_alone
 	return score
 
 
@@ -1061,6 +1120,12 @@ func _may_engage_hero(hero: Node2D) -> bool:
 	var p := strategy_profile
 	if global_position.distance_squared_to(hero.global_position) <= p.cornered_radius * p.cornered_radius:
 		return true  # README "Desperation": cornered, fight back
+	return _looks_for(hero)
+
+
+## A hero the strategy wants to fight.
+func _looks_for(hero: Node2D) -> bool:
+	var p := strategy_profile
 	match strategy:
 		Strategy.HUNT:
 			return true
@@ -1414,7 +1479,8 @@ func _try_escape_dash() -> void:
 		return
 	if ability_2 == null or not is_ability_ready("ability_2") or _is_busy() or _get_taunter() != null:
 		return
-	if not (strategy == Strategy.RETREAT or (strategy == Strategy.FARM and _heroes_near >= p.retreat_min_heroes)):
+	var runs_for_life: bool = instinct != null and (instinct.reason == CombatInstinct.Reason.HURT or instinct.reason == CombatInstinct.Reason.FLIGHT)
+	if not (runs_for_life or strategy == Strategy.RETREAT or (strategy == Strategy.FARM and _heroes_near >= p.retreat_min_heroes)):
 		return
 	var h: Node2D = EntityRegistry.nearest(EntityRegistry.heroes, global_position, p.escape_dash_radius)
 	if h == null:
@@ -1442,6 +1508,13 @@ func _on_fight_state_processing(delta: float) -> void:
 	if _strategy_enabled() and _is_busy():
 		return
 	super._on_fight_state_processing(delta)
+
+
+## A cast still running (a dash, a leap) moves the monster itself.
+func _on_withdraw_state_processing(delta: float) -> void:
+	if _strategy_enabled() and _is_busy():
+		return
+	super._on_withdraw_state_processing(delta)
 
 # ============================================
 # Helper Methods

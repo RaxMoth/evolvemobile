@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="CombatTemperament" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Scripts/combat_temperament.gd" id="1_temper"]
+
+[resource]
+script = ExtResource("1_temper")
+trait_name = "Stubborn"
+break_hp_pct = 0.25
+return_hp_pct = 0.45
+break_time = 8.0
+break_rest = 30.0
+breath_pct_per_sec = 0.018
+run_speed_mult = 1.15
+let_go = 110.0
+flight_time = 4.0
+flight_speed_mult = 1.9
+flight_rest = 10.0

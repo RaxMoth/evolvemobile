@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="CombatTemperament" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Scripts/combat_temperament.gd" id="1_temper"]
+
+[resource]
+script = ExtResource("1_temper")
+trait_name = "Guardian"
+station = 1
+break_hp_pct = 0.3
+return_hp_pct = 0.6
+break_time = 6.0
+break_rest = 20.0
+breath_pct_per_sec = 0.02
+run_speed_mult = 1.2

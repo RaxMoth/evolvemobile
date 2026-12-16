@@ -263,6 +263,38 @@ func test_hero_details_are_the_stats_and_the_kit() -> void:
 			assert_true(_numbers(bullet).has(ability.cooldown), "%s: '%s' shows its %s s cooldown (%s)" % [stats.hero_name, ability.ability_name, _fmt(ability.cooldown), bullet])
 
 
+## README "Fight Identity": every fighter's row is its temperament.
+func test_the_character_table_is_the_temperaments() -> void:
+	var rows := _table(_section("Fight Identity (genre, rhythm, characters)"))
+	var fighters: Array[CharacterDef] = []
+	fighters.append_array(GameManager.ROSTER.heroes)
+	for id in GameManager.ROSTER.monster_ids():
+		fighters.append(GameManager.ROSTER.find(id))
+	assert_eq(rows.size(), fighters.size(), "one row per hero and monster")
+	for row in rows:
+		var scene_dir := ""
+		for def in fighters:
+			if def.character_id() == StringName(row[0].to_lower()):
+				scene_dir = def.stats.resource_path.get_base_dir()
+		assert_false(scene_dir.is_empty(), "the roster knows '%s'" % row[0])
+		if scene_dir.is_empty():
+			continue
+		var t := load("%s/%s_temperament.tres" % [scene_dir, row[0].to_lower()]) as CombatTemperament
+		assert_eq(row[1], t.trait_name, "%s: character" % row[0])
+		var dive: Array[float] = []
+		if t.strikes_per_dive > 0:
+			dive = [float(t.strikes_per_dive), t.dive_time]
+		_assert_numbers(_numbers(row[2]), dive, "%s: strikes before it darts out, seconds out" % row[0])
+		var leave: Array[float] = [t.break_hp_pct * 100.0]
+		_assert_numbers(_numbers(row[3]), leave, "%s: breaks off below" % row[0])
+		var back: Array[float] = [t.return_hp_pct * 100.0, t.break_time]
+		_assert_numbers(_numbers(row[4]), back, "%s: comes back at" % row[0])
+		var reads: Array[float] = []
+		if t.dodges():
+			reads = [t.reaction_time]
+		_assert_numbers(_numbers(row[5]), reads, "%s: reads a warning in" % row[0])
+
+
 # ---------- monsters ----------
 
 func test_monster_roster_table_is_the_stats_and_the_defs() -> void:

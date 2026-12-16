@@ -62,10 +62,18 @@ extends SceneTree
 ## "obstacle_max_60s" count the times mobs above its farming gate came at the
 ## monster (MonsterBase.obstacle_events), in all and most within 60 s. It
 ## only listens: the trace stays byte-identical.
+##
+## "fight" in the result (README "Fight Identity"): what the hero-monster
+## fights looked like from the first contact on (tools/fight_stats.gd):
+## separate clashes, changes of the lead, and per fighter how long it stood
+## still, its mean distance, how often it stepped out and came back, and how
+## often it recovered from low HP. "fight_log=<file>" also writes every
+## sample as a CSV line (t, name, x, y, HP share, state) for a plot.
 
 const WORLD := "res://Scenes/World/World.tscn"
 ## By path: a -s script must not name project classes.
 const PaceStats := preload("res://tools/pace_stats.gd")
+const FightStats := preload("res://tools/fight_stats.gd")
 ## Px added on every side of a view rect: a hit at the screen's edge counts.
 const VIEW_MARGIN: float = 32.0
 ## A quiet stretch: at least this many real seconds with no hit in view.
@@ -142,6 +150,9 @@ var _fast_factor: float = 2.0
 ## Game seconds of each MonsterBase.obstacle_events step (mobs above its
 ## farming gate came at it: README Monster AI "Barred camps").
 var _obstacle_times: Array[float] = []
+var _fight := FightStats.new()
+## "fight_log=<file>": the samples as CSV (null: not asked for).
+var _fight_log: FileAccess = null
 
 
 func _initialize() -> void:
@@ -169,6 +180,8 @@ func _initialize() -> void:
 			_fps = maxf(1.0, float(arg.trim_prefix("fps=")))
 		elif arg == "lod=off":
 			_lod = false
+		elif arg.begins_with("fight_log="):
+			_fight_log = FileAccess.open(arg.trim_prefix("fight_log="), FileAccess.WRITE)
 	_scaled_step = _speed > 0 or _fps != FPS
 	if args.has("rigs_awake"):
 		# By path: a -s script must not name project classes.
@@ -257,6 +270,7 @@ func _tick() -> void:
 				var st := _state_of(h as Node)
 				var d: Dictionary = _hero_state_s.get_or_add(n, {})
 				d[st] = float(d.get(st, 0.0)) + span
+		_sample_fight(span)
 	var m := _monster()
 	if m:
 		var events: Variant = m.get("obstacle_events")
@@ -266,6 +280,34 @@ func _tick() -> void:
 		print("SIM_TRACE %d %d" % [_frames, _trace_hash("")])
 	if not _done and _t() >= _cap_s:
 		_finish("cap", "none")
+
+
+## One sample of every living hero and the monster (tools/fight_stats.gd).
+func _sample_fight(span: float) -> void:
+	var m := _monster()
+	if m == null or not bool(m.call("is_alive")):
+		return
+	var nearest: float = INF
+	var team_hp: float = 0.0
+	for h in root.get_node("EntityRegistry").get("heroes"):
+		if not is_instance_valid(h) or not bool((h as Node).call("is_alive")):
+			continue
+		var hero := h as Node2D
+		var d: float = float(hero.call("range_to", m))
+		nearest = minf(nearest, d)
+		var hp: float = float(hero.call("get_health")) / maxf(1.0, float(hero.call("get_max_health")))
+		team_hp += hp
+		_fight.sample(String(hero.name), hero.global_position, d, hp, span)
+		_log_sample(hero, hp)
+	var m_hp: float = float(m.call("get_health")) / maxf(1.0, float(m.call("get_max_health")))
+	_fight.sample("monster", m.global_position, nearest, m_hp, span)
+	_log_sample(m, m_hp)
+	_fight.sides(team_hp / 4.0, m_hp)
+
+
+func _log_sample(e: Node2D, hp: float) -> void:
+	if _fight_log != null and _first_contact_s >= 0.0:
+		_fight_log.store_line("%.1f,%s,%.0f,%.0f,%.3f,%s" % [_t(), e.name, e.global_position.x, e.global_position.y, hp, _state_of(e)])
 
 
 func _on_damage_applied(packet: Object) -> void:
@@ -286,6 +328,7 @@ func _on_damage_applied(packet: Object) -> void:
 	var src_mon := _is(src, "MonsterBase")
 	var dst_mon := _is(dst, "MonsterBase")
 	if (src_hero and dst_mon) or (src_mon and dst_hero):
+		_fight.hit(_t())
 		if _first_contact_s < 0.0:
 			_first_contact_s = _t()
 			_hero_levels_contact = _hero_levels()
@@ -450,6 +493,7 @@ func _report(reason: String, winner: String, t: float) -> void:
 		"step_hz": snappedf(_fps / (float(gm.call("match_speed")) if _speed > 0 else 1.0), 0.1),
 		"lod": _lod,
 		"pace": _pace(t),
+		"fight": _fight.result(t),
 		"obstacle_events": _obstacle_times.size(),
 		"obstacle_max_60s": _most_within(_obstacle_times, 60.0),
 	}

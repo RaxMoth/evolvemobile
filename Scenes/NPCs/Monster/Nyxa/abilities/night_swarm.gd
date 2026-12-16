@@ -76,6 +76,19 @@ func can_use(_caster: Node2D) -> bool:
 	return not (_permanent and is_active())
 
 
+## The swarm around her, while it runs out again (a Brood Mother's permanent
+## one is nothing to wait out).
+func is_in_danger(caster: Node2D, at: Vector2, margin: float) -> bool:
+	return is_active() and not _permanent \
+			and at.distance_to(caster.global_position) < area_of_effect + BODY_RADIUS + margin
+
+
+func danger_exit(caster: Node2D, at: Vector2, margin: float) -> Vector2:
+	if not is_active() or _permanent:
+		return at
+	return circle_exit(caster.global_position, area_of_effect + BODY_RADIUS + margin, at)
+
+
 ## Seconds the running swarm still bites (0 when none runs).
 func time_left() -> float:
 	return maxf(_time_left, 0.0)

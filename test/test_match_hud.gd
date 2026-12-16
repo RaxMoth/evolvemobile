@@ -64,6 +64,12 @@ func test_the_intent_pill_hunts_while_the_monster_engages_a_hero() -> void:
 		assert_eq(active_state_of(g), "Fight")
 		panel._refresh()
 		assert_eq(label.text, "HUNTING", "%s, fighting a hero" % own)
+		for out: CombatInstinct.Reason in [CombatInstinct.Reason.DIVE, CombatInstinct.Reason.HURT]:
+			g.instinct.break_off(out)
+			assert_true(g.is_withdrawing())
+			panel._refresh()
+			assert_eq(label.text, "RETREAT" if out == CombatInstinct.Reason.HURT else "HUNTING", "%s, out of the fight" % own)
+			g.state_chart.send_event(CombatEvents.RETURN_TO_FIGHT)
 		g.clear_target()
 		g.state_chart.send_event(CombatEvents.TARGET_LOST)
 		g.state_chart.send_event(CombatEvents.ENEMY_EXITED)

@@ -15,6 +15,7 @@ extends RefCounted
 
 const SLAM_LEAP := &"slam_leap"            # source = caster, pos = landing, value = airtime
 const SLAM_LANDED := &"slam_landed"        # source = caster, pos = impact, value = radius
+const DASH_WINDUP := &"dash_windup"        # source = caster, pos = end point, value = seconds until it starts
 const DASH_STARTED := &"dash_started"      # source = caster, pos = end point, value = hit radius
 const DASH_TURNED := &"dash_turned"        # source = caster, pos = new end point, value = hit radius (Echo Strike)
 const DASH_ENDED := &"dash_ended"          # source = caster, pos = where it stopped

@@ -155,6 +155,8 @@ func _apply_match_config(cfg: MatchConfig) -> void:
 	auto_ult_min_enemies = cfg.auto_ult_min_enemies()
 	auto_ult_panic_hp_pct = cfg.auto_ult_panic_hp_pct()
 	priority_mob = int(cfg.priority_mob())
+	if instinct != null:
+		instinct.caution = cfg.caution()
 
 
 ## Fire the ultimate when it is worth it: it reaches auto_ult_min_enemies
@@ -176,6 +178,9 @@ func _should_auto_use_ultimate() -> bool:
 
 ## The side this hero holds around its target (fight_side_deg), or none.
 func _fight_side() -> Vector2:
+	var station: Vector2 = instinct.station_side() if instinct != null else Vector2.ZERO
+	if station != Vector2.ZERO:
+		return station
 	return Vector2.from_angle(deg_to_rad(fight_side_deg)) if hold_fight_side else Vector2.ZERO
 
 ## This hero's goal from HeroExplorationController (formation slot or detour).
@@ -343,8 +348,11 @@ func _on_health_changed(current: float, max_hp: float) -> void:
 	set_hp_display(current, max_hp)
 
 func _on_fight_logic(_delta: float) -> void:
-	if ability_system:
-		ability_system.use_basic_attack(target_entity)
+	if ability_system and ability_system.use_basic_attack(target_entity) and instinct != null:
+		instinct.note_strike()
+
+func is_worthy_foe(node: Node) -> bool:
+	return node is MonsterBase
 
 func use_active_ability() -> bool:
 	if not ability_system:

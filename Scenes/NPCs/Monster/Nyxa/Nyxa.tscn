@@ -9,6 +9,7 @@
 [ext_resource type="Resource" path="res://Scenes/NPCs/Monster/Nyxa/nyxa_strategy.tres" id="8_strategy"]
 [ext_resource type="PackedScene" path="res://Assets/Characters/nyxa/nyxa_body.tscn" id="9_body"]
 [ext_resource type="Resource" path="res://Assets/Characters/nyxa/nyxa_motion.tres" id="10_motion"]
+[ext_resource type="Resource" path="res://Scenes/NPCs/Monster/Nyxa/nyxa_temperament.tres" id="20_temper"]
 
 [node name="Nyxa" instance=ExtResource("1_base")]
 monster_stats = ExtResource("2_stats")
@@ -26,6 +27,9 @@ visible = false
 
 [node name="ScreenNotifier" parent="." index="6"]
 rect = Rect2(-58, -112, 116, 112)
+
+[node name="Instinct" parent="."]
+temperament = ExtResource("20_temper")
 
 [node name="Rig" parent="." index="7" node_paths=PackedStringArray("body")]
 body = NodePath("NyxaBody")

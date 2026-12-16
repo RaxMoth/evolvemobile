@@ -109,7 +109,7 @@ func test_ram_dash_stops_in_cleave_range_instead_of_overshooting() -> void:
 	g.target_entity = v
 	assert_true(g._cast("ability_2", g.ability_2, v))
 	assert_true(g._is_busy(), "dashing")
-	await wait_seconds(0.8)
+	await wait_seconds((g.ability_2 as BullRamDash).windup + 0.8)
 	var d: float = g.global_position.distance_to(v.global_position)
 	assert_true(d <= g.attack_range, "landed in cleave range (%.0f px)" % d)
 	assert_true(g.global_position.x < v.global_position.x, "did not run past the target")

@@ -114,7 +114,7 @@ func test_stunning_charge_stuns_what_the_dash_hits() -> void:
 	g.target = v.get_node("Body")
 	g.target_entity = v
 	assert_true(g._cast("ability_2", g.ability_2, v))
-	await wait_seconds(0.8)
+	await wait_seconds((g.ability_2 as BullRamDash).windup + 0.8)
 	assert_true(v.is_stunned(), "the dash target is stunned")
 	v._tick(0.3)
 	assert_true(v.is_stunned(), "still stunned after 0.3 s")
@@ -170,6 +170,7 @@ func test_ram_dash_holds_still_while_paused() -> void:
 	var g := await spawn_frozen(GROUNT, Vector2(0, 0))
 	var v := await spawn_frozen(VLAD, Vector2(220, 0))
 	var dash := g.ability_2 as BullRamDash
+	dash.windup = 0.0
 	dash.execute(g, v, 1.0)
 	await wait_frames(3)
 	assert_true(dash.is_channeling(), "dashing")

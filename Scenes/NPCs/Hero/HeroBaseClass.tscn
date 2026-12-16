@@ -1,10 +1,12 @@
-[gd_scene load_steps=6 format=3 uid="uid://bvyrcj7lkc1k6"]
+[gd_scene load_steps=8 format=3 uid="uid://bvyrcj7lkc1k6"]
 
 [ext_resource type="PackedScene" uid="uid://cnmv786k3qi1c" path="res://Scenes/NPCs/NPCBaseClass.tscn" id="1_py7br"]
 [ext_resource type="Script" uid="uid://cyux65w7f8f1b" path="res://Scenes/NPCs/Hero/hero_base_class.gd" id="2_385or"]
 [ext_resource type="Script" uid="uid://v7h1kjw4mr7a" path="res://Scenes/NPCs/Hero/Abilities/ability_system.gd" id="2_c2olh"]
 [ext_resource type="Script" uid="uid://bd0gjv0o4r2ef" path="res://Scenes/NPCs/Hero/stat_component.gd" id="2_h674b"]
 [ext_resource type="PackedScene" uid="uid://b6q5qdoikam77" path="res://Scenes/World/FogOfWar/VisionArea.tscn" id="5_m1rxm"]
+[ext_resource type="Script" path="res://Scenes/NPCs/combat_instinct.gd" id="6_instinct"]
+[ext_resource type="Script" path="res://Scripts/mood_bubble.gd" id="7_mood"]
 
 [node name="Hero" groups=["Hero"] instance=ExtResource("1_py7br")]
 script = ExtResource("2_385or")
@@ -37,6 +39,15 @@ navigation_layers = 3
 [node name="VisionArea" parent="." index="8" instance=ExtResource("5_m1rxm")]
 unique_name_in_owner = true
 
+[node name="Instinct" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("6_instinct")
+
+[node name="Mood" type="Node2D" parent="Hud"]
+unique_name_in_owner = true
+position = Vector2(0, -26)
+script = ExtResource("7_mood")
+
 [node name="LevelBadge" type="Panel" parent="Hud"]
 unique_name_in_owner = true
 offset_left = 28.0
@@ -63,3 +74,4 @@ vertical_alignment = 1
 
 [connection signal="health_changed" from="HeroStats" to="." method="_on_health_changed"]
 [connection signal="leveled_up" from="HeroStats" to="." method="_on_level_changed"]
+[connection signal="mood_shown" from="." to="Hud/Mood" method="show_mood"]

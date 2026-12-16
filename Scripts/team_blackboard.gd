@@ -125,6 +125,71 @@ func decay_threat(decay_per_second: float, delta: float) -> void:
 				t[enemy] = v
 
 # ============================================
+# Falling back together (README "Fight Identity")
+# ============================================
+
+## The team falls back when its living fighters hold less than this share of
+## their HP on average (times the aggression dial's caution) ...
+const REGROUP_HP: float = 0.42
+## ... or less than this while the enemy is out of the fight itself: both
+## sides take their breath.
+const BREATHER_HP: float = 0.65
+const REGROUP_TIME: float = 5.0
+## Seconds between two calls.
+const REGROUP_REST: float = 28.0
+## The guardian covers the others this long before it leaves too.
+const REAR_GUARD_TIME: float = 1.4
+
+var _regroup_rest: float = 0.0
+
+
+func tick_regroup(delta: float) -> void:
+	_regroup_rest = maxf(_regroup_rest - delta, 0.0)
+
+
+## Calls the fall-back when it is due: every living fighter with an instinct
+## is told to leave, the guardian last. `caution` is MatchConfig.caution().
+func call_regroup(foe: EntityBase, caution: float) -> bool:
+	if _regroup_rest > 0.0 or foe == null:
+		return false
+	var share: float = 0.0
+	var fighters: Array[EntityBase] = []
+	for m in members:
+		if is_instance_valid(m) and m.is_alive() and m.instinct != null:
+			fighters.append(m)
+			share += m.get_health() / maxf(m.get_max_health(), 1.0)
+	if fighters.size() < 2:
+		return false
+	share /= fighters.size()
+	if share >= (BREATHER_HP if foe.is_withdrawing() else REGROUP_HP) * caution:
+		return false
+	_regroup_rest = REGROUP_REST
+	var guardian: EntityBase = find_guardian()
+	for m in fighters:
+		var wait: float = REAR_GUARD_TIME if m == guardian else 0.0
+		m.instinct.order_regroup(wait, REGROUP_TIME - wait)
+	return true
+
+
+## The living member that guards the others (CombatTemperament.Station.GUARD).
+func find_guardian(exclude: Node = null) -> EntityBase:
+	for m in members:
+		if m != exclude and is_instance_valid(m) and m.is_alive() and m.instinct != null \
+				and m.instinct.temperament != null \
+				and m.instinct.temperament.station == CombatTemperament.Station.GUARD:
+			return m
+	return null
+
+
+## The living member the hurt run to (CombatTemperament.tends_the_hurt).
+func find_healer(exclude: Node = null) -> EntityBase:
+	for m in members:
+		if m != exclude and is_instance_valid(m) and m.is_alive() and m.instinct != null \
+				and m.instinct.temperament != null and m.instinct.temperament.tends_the_hurt:
+			return m
+	return null
+
+# ============================================
 # Queries useful for healers / supports
 # ============================================
 

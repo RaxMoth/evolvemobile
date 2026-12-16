@@ -1,4 +1,4 @@
-[gd_scene load_steps=10 format=3 uid="uid://7dofwynrx363"]
+[gd_scene load_steps=11 format=3 uid="uid://7dofwynrx363"]
 
 [ext_resource type="PackedScene" uid="uid://bvyrcj7lkc1k6" path="res://Scenes/NPCs/Hero/HeroBaseClass.tscn" id="1_hqa4n"]
 [ext_resource type="Script" uid="uid://cimbnrg6od0ec" path="res://Scenes/NPCs/Hero/Heros/Healer/River/river.gd" id="2_ecbku"]
@@ -9,6 +9,7 @@
 [ext_resource type="Resource" uid="uid://c0pjxk8ynq6xh" path="res://Scenes/NPCs/Hero/Heros/Healer/River/Abilities/ult/river_ult.tres" id="7_ldrf5"]
 [ext_resource type="PackedScene" path="res://Assets/Characters/river/river_body.tscn" id="8_body"]
 [ext_resource type="Resource" path="res://Assets/Characters/river/river_motion.tres" id="9_motion"]
+[ext_resource type="Resource" path="res://Scenes/NPCs/Hero/Heros/Healer/River/river_temperament.tres" id="20_temper"]
 
 [node name="River" instance=ExtResource("1_hqa4n")]
 script = ExtResource("2_ecbku")
@@ -28,6 +29,9 @@ position = Vector2(0, -70)
 
 [node name="Sprite2D" parent="." index="3"]
 visible = false
+
+[node name="Instinct" parent="."]
+temperament = ExtResource("20_temper")
 
 [node name="Rig" parent="." index="10" node_paths=PackedStringArray("body")]
 body = NodePath("RiverBody")

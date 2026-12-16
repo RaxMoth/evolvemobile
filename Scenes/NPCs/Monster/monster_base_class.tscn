@@ -1,9 +1,11 @@
-[gd_scene load_steps=5 format=3 uid="uid://ciqj3vjyob7jm"]
+[gd_scene load_steps=7 format=3 uid="uid://ciqj3vjyob7jm"]
 
 [ext_resource type="PackedScene" uid="uid://cnmv786k3qi1c" path="res://Scenes/NPCs/NPCBaseClass.tscn" id="1_cqly6"]
 [ext_resource type="Script" uid="uid://dl6xdhtgjlivg" path="res://Scenes/NPCs/Monster/monster_base_class.gd" id="2_yeqw1"]
 [ext_resource type="Script" uid="uid://cytafq8i1y8qm" path="res://addons/godot_state_charts/atomic_state.gd" id="3_atomic"]
 [ext_resource type="Script" uid="uid://cf1nsco3w0mf6" path="res://addons/godot_state_charts/transition.gd" id="4_trans"]
+[ext_resource type="Script" path="res://Scenes/NPCs/combat_instinct.gd" id="5_instinct"]
+[ext_resource type="Script" path="res://Scripts/mood_bubble.gd" id="6_mood"]
 
 [node name="Monster" groups=["Enemy", "Monster"] instance=ExtResource("1_cqly6")]
 script = ExtResource("2_yeqw1")
@@ -25,6 +27,15 @@ collision_layer = 8
 
 [node name="Rig" parent="." index="7"]
 hurt_flash_gain = 1.55
+
+[node name="Instinct" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("5_instinct")
+
+[node name="Mood" type="Node2D" parent="Hud"]
+unique_name_in_owner = true
+position = Vector2(0, -26)
+script = ExtResource("6_mood")
 
 [node name="LevelBadge" type="Panel" parent="Hud"]
 unique_name_in_owner = true
@@ -69,3 +80,4 @@ delay_in_seconds = "0.0"
 [connection signal="state_stepped" from="StateChart/CompoundState/Scattered" to="." method="_on_scattered_state_stepped"]
 [connection signal="transition_pending" from="StateChart/CompoundState/Scattered" to="." method="_on_scattered_transition_pending"]
 [connection signal="state_exited" from="StateChart/CompoundState/Scattered" to="." method="_on_scattered_state_exited"]
+[connection signal="mood_shown" from="." to="Hud/Mood" method="show_mood"]

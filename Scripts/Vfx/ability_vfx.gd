@@ -576,6 +576,8 @@ func _on_ability_event(source: Node, ability: AbilityBase, event: StringName, po
 			_end_cage(source, pos)
 		FxEvents.LAST_STAND:
 			_play_last_stand(s, value, fx)
+		FxEvents.DASH_WINDUP:
+			_play_dash_windup(s, ability as BullRamDash, pos, value, fx)
 		FxEvents.DASH_STARTED:
 			_start_trail(s, ability as BullRamDash, pos, value, fx)
 		FxEvents.DASH_TURNED:
@@ -1284,6 +1286,19 @@ func _play_shrug(m: Node2D, fx: AbilityFxRecipe) -> void:
 # ============================================
 # Monster lasting programs (followed every frame)
 # ============================================
+
+## DASH_WINDUP (Ram Dash, Shadow Swoop at a target): the lane fills up over the
+## warning and dust puffs at the caster's feet, so the dodge reads.
+func _play_dash_windup(c: Node2D, dash: BullRamDash, end: Vector2, seconds: float, fx: AbilityFxRecipe) -> void:
+	if c == null or dash == null or not (in_view(c.global_position) or in_view(end)):
+		culled += 1
+		return
+	programs_played += 1
+	if telegraphs != null:
+		telegraphs.telegraph_lane(c.global_position, end, dash.get_hit_radius(), seconds,
+				_palette.color(fx.accent if fx != null else &"danger"))
+	_dust(c.global_position, 3, 10.0, 22.0)
+
 
 ## DASH_STARTED (Ram Dash, Shadow Swoop): the lane to the end point at the
 ## hit radius (VfxManager.telegraph_lane; Trample's 70 px lane reads wider)

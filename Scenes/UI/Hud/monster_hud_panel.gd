@@ -123,7 +123,12 @@ static func intent_of(strategy: MonsterBase.Strategy, resting: bool, engaging_he
 func current_intent() -> Intent:
 	if not is_instance_valid(monster) or monster.strategy_profile == null or not monster.strategy_profile.enabled:
 		return Intent.HUNTING
-	var chasing := (_approach != null and _approach.active) or (_fight != null and _fight.active)
+	# Out of the fight (CombatInstinct): it runs, unless it only darts away
+	# between two attacks.
+	var darting := monster.is_withdrawing() and monster.instinct.reason == CombatInstinct.Reason.DIVE
+	if monster.is_withdrawing() and not darting:
+		return Intent.RETREAT
+	var chasing := darting or (_approach != null and _approach.active) or (_fight != null and _fight.active)
 	# target_entity: `target` is the entity's Body Area2D, never a HeroBase.
 	var engaging := chasing and monster.is_target_valid() and monster.target_entity is HeroBase
 	return intent_of(monster.strategy, monster.is_resting(), engaging)

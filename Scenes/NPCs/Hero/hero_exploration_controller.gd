@@ -661,6 +661,18 @@ func _walk_index(pos: Vector2) -> int:
 	return row * _walk_cols + col
 
 
+## True when the straight line between two points crosses ground nobody can
+## walk on (CombatInstinct's cover). False while the mask cannot be built.
+func is_wall_between(from: Vector2, to: Vector2) -> bool:
+	if not _prepare_walk_mask():
+		return false
+	var steps: int = ceili(from.distance_to(to) / (WALK_CELL * 0.5))
+	for i in range(1, steps):
+		if not _is_walkable(from.lerp(to, float(i) / steps)):
+			return true
+	return false
+
+
 ## Ground the group may explore: any point until the mask is ready, then a
 ## walkable cell's.
 func _is_walkable(pos: Vector2) -> bool:

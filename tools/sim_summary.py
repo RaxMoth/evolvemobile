@@ -95,6 +95,34 @@ def summarize(rows, expected):
     paced = [r["pace"] for r in rows if "pace" in r]
     if paced:
         print(pace_line(paced))
+    fights = [r["fight"] for r in rows if r.get("fight", {}).get("length", 0) > 0]
+    if fights:
+        for line in fight_lines(fights):
+            print(line)
+
+
+def fight_lines(fights):
+    """The rows' "fight" (tools/fight_stats.gd) over the matches with a
+    contact: how long the two sides were at it, separate clashes (apart by 4 s
+    without a hit), changes of the lead; then per fighter the share of its
+    fight time it stood still, its mean distance to the enemy, and per match
+    how often it stepped out and came back (returns) and recovered from low HP
+    (comebacks)."""
+    med, mean = statistics.median, statistics.mean
+    lines = [f"fight: first contact to end median {med(f['length'] for f in fights):.0f}s"
+             f"  clashes {mean(f['clashes'] for f in fights):.1f}"
+             f"  lead changes {mean(f['lead_changes'] for f in fights):.1f}"]
+    for name in sorted({n for f in fights for n in f["fighters"]}, key=lambda n: (n == "monster", n)):
+        rows = [f["fighters"][name] for f in fights if f["fighters"].get(name, {}).get("near_s", 0) > 0]
+        if not rows:
+            continue
+        near = sum(r["near_s"] for r in rows)
+        lines.append(f"  {name:8} still {sum(r['still'] * r['near_s'] for r in rows) / near:4.0%}"
+                     f"  distance {sum(r['dist'] * r['near_s'] for r in rows) / near:4.0f} px"
+                     f"  returns {sum(r['returns'] for r in rows) / len(fights):4.1f}"
+                     f"  comebacks {sum(r['comebacks'] for r in rows) / len(fights):.1f}"
+                     f"  in the fight {near / len(fights):3.0f}s")
+    return lines
 
 
 def pace_line(paced):

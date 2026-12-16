@@ -14,6 +14,10 @@ extends AbilityBase
 ## Entities this close to the bull's centre are hit as it passes: the half
 ## width of the lane the dash sweeps (was the const DASH_HIT_RADIUS).
 @export var dash_hit_radius: float = 40.0
+## Seconds a targeted dash is announced before it starts (the monster stands
+## and aims, the lane is drawn): fast fighters step out of the lane. An escape
+## dash (no target) starts at once. 0 = no warning.
+@export var windup: float = 0.0
 
 @export_group("Trample")
 ## Grount capstone "Trample": the dash sweeps a trample_hit_radius lane, and
@@ -31,6 +35,10 @@ extends AbilityBase
 @export var double_pass: bool = false
 
 var is_dashing: bool = false
+## The dash is announced and has not started yet (windup).
+var _winding_up: bool = false
+## Where the announced or running pass ends.
+var _lane_end: Vector2 = Vector2.ZERO
 var dash_direction: Vector2 = Vector2.ZERO
 var dash_remaining: float = 0.0
 var _effective_damage: float = 0.0 # Store effective damage for dash duration
@@ -51,10 +59,28 @@ func _init() -> void:
 	description = "Charges forward, damaging and knocking back enemies"
 
 func can_use(_caster: Node2D) -> bool:
-	return not is_dashing
+	return not is_channeling()
 
 func is_channeling() -> bool:
-	return is_dashing
+	return is_dashing or _winding_up
+
+
+## The lane from the caster to the end of the pass, from the announcement on.
+func is_in_danger(caster: Node2D, at: Vector2, margin: float) -> bool:
+	if not is_channeling():
+		return false
+	var lane: Vector2 = Geometry2D.get_closest_point_to_segment(at, caster.global_position, _lane_end)
+	return at.distance_to(lane) < get_hit_radius() + BODY_RADIUS + margin
+
+
+## Straight out to the side of the lane the fighter is on.
+func danger_exit(caster: Node2D, at: Vector2, margin: float) -> Vector2:
+	if not is_channeling():
+		return at
+	var side: Vector2 = dash_direction.orthogonal()
+	var off: float = (at - caster.global_position).dot(side)
+	var wanted: float = get_hit_radius() + BODY_RADIUS + margin
+	return at + side * ((wanted if off >= 0.0 else -wanted) - off)
 
 func get_reach() -> float:
 	return dash_distance + dash_stop_short
@@ -73,7 +99,7 @@ func apply_stage_stats(stage: int) -> void:
 		cooldown *= trample_cooldown_mult
 
 func execute(caster: Node2D, target: Node2D = null, override_damage: float = -1.0) -> void:
-	if not caster or is_dashing:
+	if not caster or is_channeling():
 		return
 	
 	# Calculate effective damage
@@ -98,6 +124,31 @@ func execute(caster: Node2D, target: Node2D = null, override_damage: float = -1.
 	if dash_remaining <= 0.0 or dash_direction == Vector2.ZERO:
 		return
 	
+	_lane_end = caster.global_position + dash_direction * dash_remaining
+	_dash_caster = caster
+	if windup <= 0.0 or target == null:
+		_start_dash(caster)
+		return
+	_winding_up = true
+	# Presentation: the lane fills up over the warning (AbilityVfx).
+	EventBus.notify_ability_event(caster, self, FxEvents.DASH_WINDUP, _lane_end, windup)
+	caster.get_tree().create_timer(windup, false).timeout.connect(_on_windup_over)
+
+
+## The warning is over: go, unless the caster is gone, down or stunned.
+func _on_windup_over() -> void:
+	if not _winding_up:
+		return
+	_winding_up = false
+	if not is_instance_valid(_dash_caster) or not _dash_caster.is_inside_tree():
+		return
+	var entity := _dash_caster as EntityBase
+	if entity != null and (not entity.is_alive() or entity.is_stunned()):
+		return
+	_start_dash(_dash_caster)
+
+
+func _start_dash(caster: Node2D) -> void:
 	is_dashing = true
 	# Presentation: the lane and the trail (AbilityVfx).
 	EventBus.notify_ability_event(caster, self, FxEvents.DASH_STARTED,
@@ -105,7 +156,6 @@ func execute(caster: Node2D, target: Node2D = null, override_damage: float = -1.
 
 	# Start dash process. One step per frame on pausable timers (the default,
 	# process_always, kept a dash sliding under the match-result screen).
-	_dash_caster = caster
 	caster.get_tree().create_timer(0.0, false).timeout.connect(_dash_update)
 
 func _dash_update() -> void:
@@ -161,6 +211,7 @@ func _begin_return_pass() -> void:
 	dash_direction = -dash_direction
 	dash_remaining = _travelled
 	_travelled = 0.0
+	_lane_end = _dash_caster.global_position + dash_direction * dash_remaining
 	_hit_entities.clear()
 	is_dashing = dash_remaining > 0.0
 

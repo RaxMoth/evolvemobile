@@ -33,6 +33,8 @@ var last_pull_count: int = 0
 var last_recruit_count: int = 0
 
 var _airborne: bool = false
+## Where the running leap lands (the telegraph's centre).
+var _landing: Vector2 = Vector2.ZERO
 ## Call of the Herd: the slam in the air was cast at a hero (execute).
 var _calls_herd: bool = false
 
@@ -57,6 +59,15 @@ func apply_stage_stats(stage: int) -> void:
 
 func is_channeling() -> bool:
 	return _airborne
+
+
+## From the take-off to the impact: the telegraph's circle.
+func is_in_danger(_caster: Node2D, at: Vector2, margin: float) -> bool:
+	return _airborne and at.distance_to(_landing) < slam_radius + BODY_RADIUS + margin
+
+
+func danger_exit(_caster: Node2D, at: Vector2, margin: float) -> Vector2:
+	return circle_exit(_landing, slam_radius + BODY_RADIUS + margin, at) if _airborne else at
 
 
 ## With Gravity Slam the enemies the pull brings in count as slam targets too.
@@ -91,6 +102,7 @@ func execute(caster: Node2D, target: Node2D = null, override_damage: float = -1.
 		target_pos = start_pos + to_t.normalized() * minf(leap_distance, to_t.length())
 	target_pos = GameUtils.clamp_to_nav_segment(caster.get_world_2d(), start_pos, target_pos)
 	_airborne = true
+	_landing = target_pos
 	# Presentation: the landing telegraph (AbilityVfx -> VfxManager.telegraph).
 	EventBus.notify_ability_event(caster, self, FxEvents.SLAM_LEAP, target_pos, jump_duration)
 	

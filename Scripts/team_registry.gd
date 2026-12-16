@@ -41,6 +41,7 @@ func _process(delta: float) -> void:
 		_decay_timer = DECAY_TICK_INTERVAL
 		for team in teams.values():
 			(team as TeamBlackboard).decay_threat(THREAT_DECAY_PER_SEC, DECAY_TICK_INTERVAL)
+			(team as TeamBlackboard).tick_regroup(DECAY_TICK_INTERVAL)
 
 
 # ============================================

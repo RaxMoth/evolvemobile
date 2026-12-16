@@ -21,6 +21,11 @@ named here exists. Work in progress, open decisions and the changelog live in
 
 **Better Hunt** is a strategic auto-battler where you command either a team of 4 heroes or a single powerful monster. Before each round, you configure your team's strategy, then watch the battle unfold in real-time. Success depends on your pre-round decisions: hero composition, skill tree investments, and tactical priorities.
 
+**The genre**: an asymmetric 4v1 **hunt auto-battler**. You plan, then you
+watch two sides outwit each other; a fight is a skirmish with a back and
+forth, never a brawl where both sides stand and swing until one drops. What
+that means for every fighter is under "Fight Identity".
+
 **The Core Loop**: Setup → Watch → Learn → Upgrade → Repeat
 
 **The look ("Jungle Guild")**: a cosy-grim jungle guild hall. Flat warm
@@ -309,6 +314,88 @@ Power Level
 - **Ambush Strategy**: Farm to Stage 2, then hunt heroes → Balanced
 - **Desperation**: Fight at Stage 1 if found early → 30% win rate
 
+### Fight Identity (genre, rhythm, characters)
+
+The measure for every combat change: a watcher who knows nobody's numbers
+should be able to tell the fighters apart by how they move, and should not
+know after the first five seconds who wins.
+
+**The rhythm of a fight**: clash → somebody breaks off → both sides catch
+their breath → they come back. Five rules make it:
+
+1. **Nobody trades blows until he drops.** A hurt fighter leaves, and who
+   leaves goes somewhere sensible: to the healer, behind the guardian, behind
+   a wall, never past the enemy.
+2. **Big attacks are announced, and the quick ones read them.** A charge shows
+   its lane before it starts, a leap its circle; fast fighters step out, the
+   guardian takes it.
+3. **Who gets away is let go.** The monster turns to somebody closer instead
+   of running after one hero through the whole team.
+4. **Rest helps both sides.** Out of the fight a fighter recovers a little,
+   and so does its enemy.
+5. **Fights get tighter, not endless.** Every further break for its wounds
+   comes later than the one before; nobody leaves when the enemy is nearly
+   down; the last hero makes a stand.
+
+**The characters.** Each fighter has a `CombatTemperament`
+(`Scripts/combat_temperament.gd`), one `.tres` next to its scene, so a
+character is data: a new hero gets its own by filling in one file.
+
+| Fighter | Character | Darts out after | Breaks off below | Comes back at | Reads a warning in | What you see |
+| ------- | --------- | --------------- | ---------------- | ------------- | ------------------ | ------------ |
+| Irelia | Guardian | - | 30 % HP | 60 % or 6 s | never | goes in first, stands between the monster and whoever it hunts, takes the charges, covers a retreat and leaves last |
+| Vlad | Hit and run | 3 strikes, 1.5 s | 50 % HP | 70 % or 5 s | 0.12 s | in, three cuts, out, in again from another side; below 28 % HP (Bloodlust) he stays in, all or nothing |
+| River | Shy | - | 60 % HP | 80 % or 6 s | 0.25 s | keeps far back with Irelia in front of her; runs when the monster goes for her within 165 px; the hurt come to her |
+| Ted | Careful | - | 45 % HP | 65 % or 6 s | 0.35 s | the fox goes first, he follows late; leaves when he loses 30 % HP at once |
+| Grount | Charger | 5 strikes, 1.4 s | 35 % HP | 55 % or 7 s | - | charges, hits, trots off, turns and charges again |
+| Nyxa | Hunter in the dark | 3 strikes, 2.2 s | 45 % HP | 65 % or 8 s | - | bites the lone or the hurt hero, off into the dark, back from another side |
+| Gorrak | Stubborn | - | 25 % HP | 45 % or 8 s | - | stands his ground and throws; one long retreat when he is badly hurt |
+
+- **Against the monster and against mobs**: hit and run and the team's
+  fall-back are for the monster; against mobs only wounds (and River's fright)
+  send a hero away. Mobs have no temperament.
+- **A hunted monster runs.** Heroes that catch it farming or resting, or that
+  join a hero it ambushed, make it bolt: Grount for 4.5 s at twice his walk,
+  Nyxa for 3.5 s at 1.6 times, Gorrak for 4 s at 1.9 times; then it has to
+  stand for a while before it can bolt again. Irelia's taunt holds it, Ted's
+  cage traps it: that is how a team catches it early.
+- **The team falls back together** (`TeamBlackboard.call_regroup`): when the
+  living heroes hold less than 42 % of their HP on average (65 % while the
+  monster is out of the fight itself), everybody leaves for 5 s, Irelia 1.4 s
+  after the others; at most every 28 s, and not when the monster is nearly
+  down.
+- **Holding the line**: while the monster darts out between two attacks, the
+  others wait beside Irelia instead of running after it one by one; nobody
+  who dodges walks into a swarm that still bites.
+- **The aggression dial** (pre-round) sets how early the heroes leave: the HP
+  at which they break off is scaled by 1.5 (careful) to 0.5 (reckless), 1 in
+  the middle (`MatchConfig.caution`).
+- **The bubble** over a head says why its fighter leaves (`MoodBubble`,
+  pictures only): an exclamation mark (it saw the attack coming), drops of
+  sweat (scared), a cracked heart (hurt, or hunted), a flag (the team falls
+  back). A dart out between strikes has none.
+- **How it works**: "Combat AI" (the `Withdraw` state and the `CombatInstinct`
+  node); **how it is measured**: "Headless Tools" (`fight` in every sim row).
+
+**What it changed** (heroes side, threat 0, fresh save; before: 24 seeds per
+monster, now: 48; Grount / Nyxa / Gorrak; `fight` in the sim rows):
+
+| | Before | Now |
+| --- | --- | --- |
+| Fights decided in one single clash | 18, 19 and 20 of 24 | 6, 9 and 12 of 48 |
+| Clashes per fight (mean) | 1.2 / 1.2 / 1.2 | 4.2 / 4.6 / 3.0 |
+| Length of the fighting (median) | 40 / 26 / 36 s | 90 / 102 / 65 s |
+| The lead changes hands (mean) | 1.3 / 0.7 / 0.8 times | 1.3 / 1.8 / 1.8 times |
+| The monster leaves and comes back (mean) | 0 / 0.2 / 0 times | 3.4 / 5.9 / 2.0 times |
+| Vlad stands still | 78 / 72 / 89 % | 16 / 19 / 17 % |
+| The monster stands still | 85 / 86 / 90 % | 45 / 42 / 52 % |
+| Irelia stands still | 80 / 74 / 90 % | 38 / 24 / 47 % |
+| Mean distance: River | 131 / 168 / 139 px | 206 / 240 / 224 px |
+| Mean distance: Vlad | 54 / 79 / 59 px | 133 / 171 / 151 px |
+
+Irelia is the first to fall in most fights that cost a hero (26 of 28, 26 of
+28, 17 of 25): that is her job, the guardian covers the others.
+
 ---
 
 ## 👥 Heroes (Team of 4)
@@ -431,24 +518,22 @@ plus its stats, strategy and ability `.tres` (see "Shared Monster Framework"
 and "Character Roster"). Hero wins at threat 0 are `MONSTER=<id> tools/sim.sh
 48 heroes 6` / `... 48 monster 6` (fresh save, reproducible since 6.2); the
 target is 40-60 % per monster on both sides. The columns repeat the latest
-measurement: fix batch G3's 48 seeds per side (G2's contact fixes and final
-retune, and G3's mob swings on their timer; see Measured Balance and
-"Contact and the Final Retune"). Nyxa and Gorrak are inside the target;
-Grount's heroes side (38 %) is 2 points outside it, within one standard
-error of 48 seeds (7 points), and inside at 96 seeds (see Measured Balance).
+measurement: Fight Identity's 48 seeds per side (see Measured Balance). All
+three are inside the target on both sides; one standard error of 48 seeds is
+7 points.
 
 | Monster | Role | Owned / unlock | Heroes meet it after | HP (S1 / S2 / S3) | Evolves at (total XP) | Hero wins, heroes side / monster side | Timeouts (H / M) |
 | ------- | ---- | -------------- | -------------------- | ----------------- | --------------------- | ------------------------------------ | ---------------- |
-| **Grount**, the Bull | brute: cone cleave, ram dash, leaping slam | from the start | 0 hunts | 800 / 1400 / 2200 | 150 / 300 | 38 % / 40 % | 0 / 0 |
-| **Nyxa**, the Dusk Matriarch | stalker: lifesteal skirmisher, bat aura | 2,500 Leaves once a monster is Lv 3 | 3 hunts | 600 / 950 / 1250 | 150 / 400 | 54 % / 54 % | 3 / 3 |
-| **Gorrak**, the Boar King | brute: armoured, returning axe, stunning stomp | 3,000 Leaves once a monster is Lv 3 | 6 hunts | 1100 / 1450 / 1700 | 150 / 500 | 42 % / 44 % | 1 / 1 |
+| **Grount**, the Bull | brute: cone cleave, ram dash, leaping slam | from the start | 0 hunts | 800 / 1400 / 2200 | 150 / 300 | 46 % / 46 % | 1 / 1 |
+| **Nyxa**, the Dusk Matriarch | stalker: lifesteal skirmisher, bat aura | 2,500 Leaves once a monster is Lv 3 | 3 hunts | 600 / 950 / 1250 | 150 / 400 | 58 % / 56 % | 1 / 1 |
+| **Gorrak**, the Boar King | brute: armoured, returning axe, stunning stomp | 3,000 Leaves once a monster is Lv 3 | 6 hunts | 1100 / 1450 / 1700 | 150 / 500 | 52 % / 54 % | 2 / 1 |
 
 - Every monster heals to full on evolving (`heal_to_full_on_evolution`).
   Each has a per-stage table for every ability, so `stage_N_damage_multiplier`
   only matters for an untabled ability.
 - At Opponent Threat 1-4 (the AI monster's build grows with the player's
-  ranks) every parity cell is inside 35-65 % since fix batch G3 (table under
-  "Opponent Threat"; G2 had 14 of 24: the AI capstones won threat 4 and
+  ranks) every parity cell but one is inside 35-65 % (Nyxa at threat 3: 33 %;
+  table under "Opponent Threat"; fix batch G3 had all of them, G2 had 14 of 24: the AI capstones won threat 4 and
   Grount threats 2-3). The AI builds no capstone since G3; Gorrak at threat
   4 (35 %) is at the lower edge.
 - Capstone sanity (a fully ranked monster, one capstone, against fresh heroes,
@@ -505,9 +590,12 @@ Sonic Screech), so a lighter, faster stage does not read like a nerf.
 | 2     | 25     | 8.0s     | 300   | Faster cooldown           |
 | 3     | 32.4   | 5.0s     | 300   | Spam dash                 |
 
-A 500 px/s charge (`dash_distance` 300) that stops 40 px short of the target
+Announced for 0.5 s (`windup`): he stands and aims, the lane lies on the
+ground, and whoever is quick steps out of it; a stun in that moment breaks the
+charge (its cooldown is spent). Then a 500 px/s charge (`dash_distance` 300)
+that stops 40 px short of the target
 (`dash_stop_short`) and hits everything within 40 px of its lane
-(`dash_hit_radius`). Also his escape from a closing hero. `knockback_force`
+(`dash_hit_radius`). Also his escape from a closing hero (no warning then). `knockback_force`
 is an unused export: no entity implements knockback (an open decision).
 
 #### Ground Slam (Ability 3 - Ultimate)
@@ -583,7 +671,8 @@ per-stage table, so the stage damage multiplier never applies to her.
   (Stage 3 was 8 until fix batch G2: see Measured Balance).
 - **Shadow Swoop** (ability 2, `BullRamDash`): 260 px at 700 px/s with
   `dash_stop_short` -60, so she ends 60 px behind the target; 12 / 16 / 22
-  damage every 9 / 7 / 5 s, lifesteal 30%. Also her escape (`escape_dash_radius` 140).
+  damage every 9 / 7 / 5 s, lifesteal 30%. Announced for 0.4 s like the Ram
+  Dash. Also her escape (`escape_dash_radius` 140), without a warning.
 - **Night Swarm** (ability 3, ULTIMATE, `night_swarm.gd`): locked at Stage 1.
   A bat aura centred on her for 3.5 s that bites every target within 110 / 140
   px on the cast and every 0.5 s after (8 bites), 4 / 5 a bite, every
@@ -803,7 +892,8 @@ fresh saves, threat 0; the balance at each Opponent Threat level is under
 | before P1 (`c60fa2f`, after R1-R5; 24 seeds) | 50 % | 50 % | 1 / 1 | 331 s / 331 s | 392 s / 392 s |
 | P1: everybody walks 20 % faster (24 seeds) | 58 % | 54 % | 2 / 2 | 296 s / 296 s | 309 s / 309 s |
 | G2: contact for every monster, XP 100, awareness 600 (48 seeds) | 38 % | 38 % | 1 / 1 | 310 s / 310 s | 324 s / 321 s |
-| G3: mob swings on their timer (48 seeds) | **38 %** | **40 %** | 0 / 0 | 295 s / 294 s | 318 s / 318 s |
+| G3: mob swings on their timer (48 seeds) | 38 % | 40 % | 0 / 0 | 295 s / 294 s | 318 s / 318 s |
+| Fight Identity (48 seeds) | **46 %** | **46 %** | 1 / 1 | 294 s / 294 s | 290 s / 290 s |
 
 - G3 (mob swings on their timer, `MONSTER=all tools/sim.sh 48 <side> 2`):
   Grount's heroes side at 96 seeds is 45 % (1 timeout, median Stage 3 305 s,
@@ -831,7 +921,8 @@ fresh saves, threat 0; the balance at each Opponent Threat level is under
 | before P1 (`c60fa2f`, after R1-R5; 24 seeds) | 46 % | 46 % | 8 / 7 | 376 s / 376 s | 428 s / 428 s |
 | P1: everybody walks 20 % faster (24 seeds) | 58 % | 58 % | 6 / 6 | 342 s / 341 s | 382 s / 386 s |
 | G2: contact for every monster, XP 100, screech 12 at Stage 3 (48 seeds) | 62 % | 62 % | 3 / 3 | 360 s / 360 s | 369 s / 369 s |
-| G3: mob swings on their timer (48 seeds) | **54 %** | **54 %** | 3 / 3 | 357 s / 357 s | 382 s / 382 s |
+| G3: mob swings on their timer (48 seeds) | 54 % | 54 % | 3 / 3 | 357 s / 357 s | 382 s / 382 s |
+| Fight Identity (48 seeds) | **58 %** | **56 %** | 1 / 1 | 345 s / 344 s | 310 s / 310 s |
 
 - Until G2 Nyxa's wins were almost all timeouts: in 17 of 48 matches the
   heroes never met her (6.4), 6 of 24 per side at P1. Two bugs did it, not
@@ -847,7 +938,21 @@ fresh saves, threat 0; the balance at each Opponent Threat level is under
 | before P1 (`c60fa2f`, after R1-R5; 24 seeds) | 50 % | 58 % | 3 / 2 | 349 s / 350 s | 442 s / 442 s |
 | P1: everybody walks 20 % faster (24 seeds) | 46 % | 42 % | 3 / 3 | 304 s / 313 s | 393 s / 396 s |
 | G2: contact for every monster, XP 100, Stage 3 HP 1700 (48 seeds) | 44 % | 42 % | 0 / 0 | 330 s / 330 s | 379 s / 379 s |
-| G3: mob swings on their timer (48 seeds) | **42 %** | **44 %** | 1 / 1 | 319 s / 319 s | 357 s / 357 s |
+| G3: mob swings on their timer (48 seeds) | 42 % | 44 % | 1 / 1 | 319 s / 319 s | 357 s / 357 s |
+| Fight Identity (48 seeds) | **52 %** | **54 %** | 2 / 1 | 353 s / 352 s | 262 s / 263 s |
+
+- Fight Identity (fighters who break off and come back, see that section),
+  measured on Godot 4.7.0 on Windows with the sim's own steps: all six cells
+  are inside 40-60 %. By the monster's stage at the
+  first contact (heroes side) the heroes win 11 of 11 / 10 of 12 / 14 of 16 at
+  Stage 1, 6 of 10 / 12 of 15 / 5 of 9 at Stage 2 and 5 of 27 / 6 of 21 / 6
+  of 23 at Stage 3 (Grount / Nyxa / Gorrak): when a team finds its quarry
+  still decides most. The last batches before it (P2A) had left the heroes
+  side at 46 / 75 / 79 % (24 seeds). Dodging alone took Grount to 83 %; what
+  brought him back is his breath (2.8 % HP per second out of a fight), a
+  flight that is ready again after 6 s and above all his charge: every 9 s
+  gave 60 % (and 71-75 % at threats 2 and 4), every 7 s 52 % (and 25 % at
+  threat 3), every 8 s (shipped) the row above.
 
 - G1 (fix batch, `MONSTER=all tools/sim.sh 24 <side> 2`) changed both sides at once: ultimates
   only in reach and never at a reused pooled mob, the Supply Drop landing before it heals,
@@ -1775,9 +1880,11 @@ home indicator on a phone.
     - the name, "STAGE II · DANGEROUS" (the README stage names) and the AI
       intent pill: FARMING (moss), AMBUSH (amber), HUNTING (danger), RETREAT
       (xp blue). `MonsterHudPanel.intent_of()` reads the strategy, the rest
-      state and the state chart: resting or RETREAT retreats, a monster in
-      Approach / Fight against a hero (its `target_entity`, a living
-      `HeroBase`) hunts, otherwise the strategy names it;
+      state and the state chart: resting, RETREAT or out of a fight for its
+      life (the chart's Withdraw; not the short dart of its hit and run)
+      retreats, a monster in Approach / Fight against a hero (its
+      `target_entity`, a living `HeroBase`) hunts, otherwise the strategy
+      names it;
     - the HP bar ("1008 / 1400") and the EVOLVE bar (XP towards
       `MonsterBase.get_evolution_threshold()`, hidden at Stage III);
     - the passive (56 px; every monster scene has a passive resource:
@@ -2051,11 +2158,11 @@ changed (the trace is byte-identical).
 | Monster | Ability (cue) | Look |
 |---|---|---|
 | Grount | Front Cleave (`cleave`) | a cone telegraph (0.22 s) at the cone's live angle and reach (Titan Form's reach included), a big slash crescent through it at body height (0.14 s, `grount_light`) that starts outside his drawn body (its half-width to the sides and downward, up to his head top when he swings upward, plus 10 % of the reach: half the reach at Stage I, 58 px out at Stage III, where the old spot was his own face), two dust clouds at its far edge |
-| Grount | Ram Dash (`ram_dash`) | `DASH_STARTED`: a lane telegraph to the end point at the hit radius (Trample: 70 px), its bar crossing with the dash; a trail follows him while `is_dashing`: a dust cloud every 44 px (at the lane's edges, side to side, under Trample) and two speed lines at body height; `DASH_ENDED`: a skid cloud and trauma 0.15. At most 6 dust clouds a cast |
+| Grount | Ram Dash (`ram_dash`) | `DASH_WINDUP`: the lane at the hit radius fills up over the 0.5 s warning, dust at his feet; `DASH_STARTED`: a lane telegraph to the end point at the hit radius (Trample: 70 px), its bar crossing with the dash; a trail follows him while `is_dashing`: a dust cloud every 44 px (at the lane's edges, side to side, under Trample) and two speed lines at body height; `DASH_ENDED`: a skid cloud and trauma 0.15. At most 6 dust clouds a cast |
 | Grount | Ground Slam (`slam`) | `SLAM_LEAP`: the landing circle telegraph fills over the airtime, dust at take-off; `SLAM_LANDED`: a crack left 3.5 s, a 3 px shockwave ring to the radius and a darker one after it, four dust clouds, four rocks, a 0.14 s star, trauma 0.35 |
 | Grount | Evolution (`rampage`) | Rampage, `RAMPAGE` (a hero kill): a danger ring and a darker one at his feet, an anger vein above his head, four amber sparks rising (the cooldowns back), a star, trauma 0.2, and VfxManager's "+N" for the HP healed |
 | Nyxa | Sonic Screech (`screech`) | a cone telegraph and three ink-rimmed sound arcs (at most 3 px) rolling out of her body through the cone, staggered 0.07 s, 0.3 s each |
-| Nyxa | Shadow Swoop (`swoop`) | `DASH_STARTED`: the lane telegraph; a tapered violet streak (the last 10 path points) follows her and fades 0.22 s after the swoop, and a bat peels off it every 60 px (at most 4 a pass); Echo Strike, `DASH_TURNED`: a lane telegraph back, a small ring and two bats at the turn |
+| Nyxa | Shadow Swoop (`swoop`) | `DASH_WINDUP`: as Ram Dash, 0.4 s; `DASH_STARTED`: the lane telegraph; a tapered violet streak (the last 10 path points) follows her and fades 0.22 s after the swoop, and a bat peels off it every 60 px (at most 4 a pass); Echo Strike, `DASH_TURNED`: a lane telegraph back, a small ring and two bats at the turn |
 | Nyxa | Night Swarm (`swarm`) | 8 bats (`fx_bat`, tinted `monster2`, flapping) circle her body inside the swarm's radius, each on its own phase, speed and radius share from the private RNG, all diving to 60% of the radius on every bite (one every `tick_interval`); a faint ring at the radius on the ground; they fade in and out over 0.25 s and follow her. Brood Mother (a swarm that never ends): 12 bats. It only READS the ability (`is_active`, `is_permanent`, `area_of_effect`, `tick_interval`) |
 | Nyxa | Blood Drinker (`rebirth`) | Vampiric Rebirth, `SCATTERED`: six bats burst off her body and three shade puffs where it was, a ring (her body fades to 30 % as before); `REFORMED`: six bats fly from where the bats were to her body at the re-form point (covering the jump when she re-forms 400 px away), a violet streak bows along the jump, then a ring, a star and three puffs as they arrive |
 | Gorrak | Cleaver Chop (`cleave`) | as Front Cleave in `monster3_light`, a little bigger; Whirlwind (a 360° chop from Stage 3): a circle telegraph, four slashes spinning all around, a ring at the reach and three dust clouds at the rim |
@@ -2209,10 +2316,16 @@ built.
   alone (fix batch G2; it fights back the ones that go for it). Before, it stopped at every camp
   on the way: a Stage 3 Nyxa spent half her last 100 s on mobs and never reached the heroes
 - **Combos**: one cast per 0.25 s lock; Ram Dash as a gap closer only when Front Cleave is ready on
-  landing, and in a fight at the hero he fights when it is ready and 15 s passed since its last
-  cast (`fight_ability_2_interval`: the fight's opener, then every 15 s; Ambush and Hunt, as
-  farming or retreating it stays his escape); Ground Slam only when it hits 2+ targets (his own
+  landing, and in a fight at the hero he fights when it is ready and 8 s passed since its last
+  cast (`fight_ability_2_interval`, 15 until its warning made it dodgeable: the fight's opener,
+  then about once per clash; Ambush and Hunt, as farming or retreating it stays his escape); Ground Slam only when it hits 2+ targets (his own
   warband never counts); dashes and slam leaps stop at walls
+- **In and out of a fight**: when it darts away, breaks off hurt or bolts from its hunters is its
+  temperament (Fight Identity, Combat AI "Leaving a fight"); while it runs for its life the
+  escape dash is free (`_try_escape_dash`)
+- **Prey** (`_prey_score`): Grount and Gorrak let a hero go who withdrew out of reach
+  (`let_go` 70 / 110 of target score), Nyxa hardly (30); she goes for the hero nobody stands
+  beside (`prey_alone` 60 within 200 px) and for the hurt one (`prey_hurt` 60)
 - Irelia's taunt overrides all of the above
 - **Nyxa** (`Scenes/NPCs/Monster/Nyxa/nyxa_strategy.tres`, the same layer with her numbers):
   aware of heroes within 450 px, cornered within 60; farms Bats only until Stage 3
@@ -2234,7 +2347,7 @@ built.
 
 **Planned Improvements**:
 
-- Scent tracking / strategic retreat / mob command (skill-tree unlocks)
+- Scent tracking / mob command (skill-tree unlocks)
 
 ### Combat AI (Both Sides)
 
@@ -2264,6 +2377,37 @@ built.
   included; 15.5 px for Grount at Stage III). The Fight gate, the heroes',
   the fox's and the mobs' hit checks all use it, so melee attackers stop at his
   edge instead of inside his sprite. Heroes and mobs are standard bodies (0)
+- **Leaving a fight** (Fight Identity): the `%Instinct` node (`CombatInstinct`,
+  on heroes and monsters) reads its fighter's `CombatTemperament`.
+  `EntityBase._tick` calls `think()` every AI tick outside the chart's
+  `Withdraw` state; the first reason that holds sends `BREAK_OFF`:
+    - DODGE: it stood in an announced attack of the monster it fights for its
+      `reaction_time` (`MonsterBase.is_in_danger`, which asks its three
+      abilities: the charge's lane, the leap's circle, the running swarm); it
+      runs to the nearest edge (`danger_exit`) and is back at once;
+    - FLIGHT (monsters): a fight its strategy did not look for
+      (`wants_to_flee`);
+    - DIVE: `strikes_per_dive` basic attacks (the monster: casts of ability 1)
+      since the last one; out to `dive_distance`, each time round the other
+      way;
+    - REGROUP: the team's call; PANIC: an enemy that goes for it came within
+      `panic_distance`; HURT: below `break_hp_pct`, or `shock_pct` of its HP
+      lost within `shock_window`. All three are off in a last stand.
+
+  In `Withdraw` it walks to a shelter (`_shelter_point`: the place beside the
+  healer or the guardian and eight directions, put on the navigation mesh and
+  rated by the distance to every enemy fighter, cover and a path that does not
+  lead past them), catches its breath (`breath_pct_per_sec` after
+  `breath_delay` without a hit; only HURT and REGROUP) and returns through
+  `RETURN_TO_FIGHT` into Approach. It turns and fights when there is no way
+  out, or when an enemy stuck to it for 1.4 s. An enemy that comes near does
+  not pull it back in, and the enemy it left stays its target. River heals on
+  the run whoever is in her staff's reach
+- **Stations**: Irelia's is GUARD (between the monster and the hero it goes
+  for, at full walk), River's SHELTER (Irelia between her and the monster);
+  with nobody to guard or to hide behind they hold the sides below. On the
+  way in River, Ted and Vlad hang back for up to 2.5 / 2.0 / 1.2 s until
+  Irelia is in
 - **Fight sides**: between swings Vlad, Ted and Irelia walk round their target
   to their own side (`HeroBase.hold_fight_side` / `fight_side_deg`, set on
   each hero scene: Irelia 90 = in front, Vlad 20 and Ted 160 = beside it,
@@ -2308,9 +2452,8 @@ built.
 **Planned**:
 
 - **Combo System**: Chain abilities (e.g., Irelia taunt → Vlad ult) — monster combos ship (see above)
-- **Positioning**: Tanks front, squishies back — ships for exploration (formation); in a
-  fight each hero holds its own side of the target (Fight sides above: the tank in front,
-  the melee beside it), at its own preferred distance
+- **Positioning**: Tanks front, squishies back — ships (formation while exploring; Stations
+  and Fight sides in a fight)
 - **Focus Fire**: heroes weigh low-HP enemies (`low_hp_focus_weight`) — ships
 - **Cooldown Management**: Save ults for critical moments
 
@@ -2399,6 +2542,8 @@ Monsters do not use this node: `MonsterBase` holds `passive_ability` and
 - Idle: Wander, retarget
 - Approach: Navigate to target
 - Fight: In combat, use abilities
+- Withdraw: out of the fight on purpose and coming back (`CombatInstinct`; entered from Approach
+  and Fight by `break_off`, left by `return_to_fight` into Approach)
 - Dead: Cleanup (mobs return to the spawn pool; a `reset` event brings them back to Idle)
 - Scattered (monsters only, `monster_base_class.tscn`): Nyxa's Vampiric Rebirth.
   `self_scattered` enters it from any state instead of Dead; untargetable,
@@ -3694,6 +3839,16 @@ No tool can pass by accident, and none leaks when it is stopped:
   fight's median, maximum and count later than 10 s, the median contact
   share, the kills chip's longest stillness, the monster view's quiet share
   and the hero kills a minute. What it measured is under Match Speed.
+  **Fight** (`fight` in every row; `tools/fight_stats.gd`, checked by
+  `test/test_combat_instinct.gd`): how the fights between the heroes and the
+  monster read, from the first contact on, sampled ten times a second.
+  `length`, `clashes` (stretches of hits at least 4 s apart), `lead_changes`
+  (the heroes' share of their HP against the monster's) and per fighter,
+  while it is within 450 px of an enemy fighter: `still` (the share of the
+  time it stood still), `dist` (its mean distance), `returns` (how often it
+  was within 130 px, got past 210 px and came back in) and `comebacks` (below
+  35 % HP, later above 55 %). `fight_log=<file>` on `sim_match.gd` writes every
+  sample as a CSV line (t, name, x, y, HP share, state) for a plot.
 - `tools/sim_trace.sh [seeds="1 2 3"] [sides="heroes monster"] [cap_seconds=660]`:
   the determinism trace (a state hash every 60 frames and at the end), byte
   for byte the same for the same tree. `BASELINE=<file>` diffs the output with
@@ -3790,6 +3945,7 @@ res://
 ├─ Scenes/
 │  ├─ NPCs/
 │  │  ├─ npc_base_class.gd + NPCBaseClass.tscn (EntityBase: state chart, Rig, HP bar)
+│  │  ├─ combat_instinct.gd (CombatInstinct: when a fighter leaves a fight and comes back)
 │  │  ├─ roster.tres (Roster: every playable character, GameManager.ROSTER)
 │  │  ├─ Hero/
 │  │  │  ├─ hero_base_class.gd + HeroBaseClass.tscn (HeroBase)
@@ -3800,16 +3956,16 @@ res://
 │  │  │     ├─ DMG/Vlad/
 │  │  │     ├─ Healer/River/
 │  │  │     ├─ Support/Ted/ (Abilities/Passive/TedsPet.tscn: the fox)
-│  │  │     └─ Support/Irelia/
+│  │  │     └─ Support/Irelia/ (each hero: scene, stats, temperament, Abilities/)
 │  │  ├─ Mob/
 │  │  │  ├─ mobs_base_class.gd + mobs_base_class.tscn (MobBase, the Bat's defaults)
 │  │  │  └─ Mobs/Bat/Bat.tscn · Mobs/Hog/Hog.tscn
 │  │  └─ Monster/
 │  │     ├─ monster_base_class.gd + .tscn (MonsterBase) · monster_stats.gd (MonsterStats)
 │  │     ├─ Grount/ (Grount.tscn, grount_stats.tres, grount_strategy.tres,
-│  │     │           abilities/: cleave, ram dash and slam scripts + .tres)
-│  │     ├─ Nyxa/ (Nyxa.tscn, stats, strategy, abilities/ incl. night_swarm.gd)
-│  │     └─ Gorrak/ (Gorrak.tscn, stats, strategy, abilities/ incl. thrown_axe.gd)
+│  │     │           grount_temperament.tres, abilities/: cleave, ram dash and slam scripts + .tres)
+│  │     ├─ Nyxa/ (Nyxa.tscn, stats, strategy, temperament, abilities/ incl. night_swarm.gd)
+│  │     └─ Gorrak/ (Gorrak.tscn, stats, strategy, temperament, abilities/ incl. thrown_axe.gd)
 │  ├─ World/
 │  │  ├─ World.tscn · world.gd · world_navigation.tres (the baked navigation)
 │  │  ├─ monster_slot.gd (MonsterSlot: spawns the selected monster)
@@ -3842,7 +3998,8 @@ res://
 │  │         team_blackboard, entity_registry, tick_scheduler, hp_bar_2d,
 │  │         entity_hud, ring_pulse, audio_manager, analytics_sink, persisted_data,
 │  │         locale_settings, audio_settings, game_manager, match_config,
-│  │         match_rewards, monster_strategy, back_button, spawn_zone)
+│  │         match_rewards, monster_strategy, combat_temperament, mood_bubble,
+│  │         back_button, spawn_zone)
 │  ├─ MetaSkills/ (MetaSkillManager, MetaSkillTree, MetaSkillNode; skill_tree_data_v2.gd: the trees' seed data)
 │  ├─ Progression/ (CharacterProgress: card level, XP pill, ready upgrades)
 │  ├─ Rig/ (CharacterRig, RigBody, RigProfile: SVG cut-out rigs)
@@ -4232,7 +4389,24 @@ way round).
   | 3 | 50 % / 50 % | 58 % / 58 % | 42 % / 42 % |
   | 4 | 42 % / 42 % | 58 % / 58 % | 35 % / 38 % |
 
-  Every cell at threats 1-4 is inside 35-65 %. With the same builds on both
+  **Fight Identity** (the shipped tree, the G3 orders; heroes side only, as
+  the monster side replays nearly the same matches; 24 seeds, 48 at threat 0
+  and at threat 3 for Grount and Nyxa):
+
+  | threat | Grount | Nyxa | Gorrak |
+  |---|---|---|---|
+  | 0 | 46 % | 58 % | 52 % |
+  | 1 | 58 % | 62 % | 50 % |
+  | 2 | 54 % | 50 % | 50 % |
+  | 3 | 42 % | 33 % | 38 % |
+  | 4 | 38 % | 54 % | 42 % |
+
+  Eleven of the twelve cells at threats 1-4 are inside 35-65 %, Nyxa at
+  threat 3 is 2 points below (one standard error of 48 seeds is 7 points).
+  The hero wins now lean the way the goal asked: 57 / 51 / 38 / 45 % on
+  average at threats 1 / 2 / 3 / 4.
+
+  With fix batch G3 every cell at threats 1-4 was inside 35-65 %. With the same builds on both
   sides the monster side replays nearly the same matches (threats 2-4: the
   same results; threat 1: 70 of the 72 winners, the heroes side's seeds 1-24
   gave 54 / 46 / 42 %), so it adds no new sample. The hero wins do not fall
@@ -4639,7 +4813,7 @@ changelog with numbers); this section is the summary.
 
 - [ ] Monster instincts on the pre-round screen (Lurker / Ambusher / Ravager
       are built and hidden until their `MonsterStrategy` presets are balanced)
-- [ ] Heroes: threat assessment (flee from a Stage 3 monster)
+- [ ] Heroes: threat assessment (not starting a fight they cannot win)
 - [ ] Hero composition selection (more than four heroes)
 - [ ] "Second Wind" (needs the evolution-heal decision), trap / barrage
       slows, a second ultimate

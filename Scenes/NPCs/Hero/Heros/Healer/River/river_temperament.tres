@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="CombatTemperament" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Scripts/combat_temperament.gd" id="1_temper"]
+
+[resource]
+script = ExtResource("1_temper")
+trait_name = "Shy"
+station = 2
+hang_back_time = 2.5
+hang_back_distance = 330.0
+break_hp_pct = 0.6
+return_hp_pct = 0.8
+break_time = 6.0
+break_rest = 10.0
+panic_distance = 165.0
+panic_time = 1.6
+tends_the_hurt = true
+breath_pct_per_sec = 0.02
+reaction_time = 0.25
+dodge_speed_mult = 2.0
+run_speed_mult = 1.3

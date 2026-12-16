@@ -15,6 +15,11 @@ const ENEMY_EXITED  := &"enemy_exited"
 const ENEMY_FIGHT   := &"enemy_fight"
 const TARGET_LOST   := &"target_lost"
 const RE_APPROACH   := &"re_approach"
+## CombatInstinct: leave the fight (Approach and Fight -> Withdraw) and come
+## back into it (Withdraw -> Approach). Events of their own: an enemy that
+## enters the detection area must not pull a withdrawing fighter back in.
+const BREAK_OFF        := &"break_off"
+const RETURN_TO_FIGHT  := &"return_to_fight"
 const SELF_DEAD     := &"self_dead"
 ## Vampiric Rebirth: the lethal hit sends a monster into its chart's
 ## Scattered state instead of Dead (MonsterBase._try_rebirth).

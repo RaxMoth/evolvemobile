@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="CombatTemperament" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Scripts/combat_temperament.gd" id="1_temper"]
+
+[resource]
+script = ExtResource("1_temper")
+trait_name = "Charger"
+strikes_per_dive = 5
+dive_time = 1.4
+dive_distance = 260.0
+break_hp_pct = 0.35
+return_hp_pct = 0.55
+break_time = 7.0
+break_rest = 14.0
+breath_pct_per_sec = 0.028
+run_speed_mult = 1.15
+let_go = 70.0
+flight_time = 4.5
+flight_speed_mult = 2.0
+flight_rest = 6.0

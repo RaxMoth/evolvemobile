@@ -256,7 +256,7 @@ func test_ram_dash_is_used_in_a_fight() -> void:
 	assert_true(g._ability_2_fight_ready(), "ready, a hero, in reach")
 	g._choose_and_use_ability_combo()
 	assert_true(g.get_ability_cooldown("ability_2") > 0.0, "Ram Dash cast in the fight")
-	assert_near(g._ability_2_rest, g.strategy_profile.fight_ability_2_interval, 0.001, "then a 15 s rest")
+	assert_near(g._ability_2_rest, g.strategy_profile.fight_ability_2_interval, 0.001, "then its rest")
 	await wait_seconds(0.6)
 	assert_true(g.is_ability_ready("ability_1"), "the cleave waits for the next step")
 	g.ability_cooldowns["ability_1"] = 2.0
@@ -378,11 +378,13 @@ func test_an_evolved_monster_is_hit_from_the_edge_of_his_body() -> void:
 ## on cooldown) and with its target inside its reach and beyond min_distance,
 ## it holds the spot it reached: no strafing and no preferred distance. (The
 ## per-stage strafe numbers and the scenes' preferred_distance were never read
-## and are gone.)
+## and are gone.) Its temperament is off here: when it leaves a fight and comes
+## back is test_combat_instinct.gd.
 func test_a_monster_holds_its_spot_in_a_fight_between_casts() -> void:
 	var region := await bake_nav_rect(Rect2(-600, -600, 1200, 1200))
 	for path: String in [GROUNT, NYXA, GORRAK]:
 		var m := (await spawn_entity(path, Vector2.ZERO)) as MonsterBase
+		m.instinct.temperament = null
 		evolve_to(m, 3)  # HUNT: it fights the hero
 		_set_all_cooldowns(m, 100.0)
 		var reach: float = m.attack_range
@@ -418,6 +420,7 @@ func _set_all_cooldowns(m: MonsterBase, seconds: float) -> void:
 ## where y-sort hides them behind his body). They stop at the edge of his body
 ## and walk round to their own sides (Vlad 20 degrees, Ted 160: beside him,
 ## slightly in front), so they neither stack nor stand behind him, and they hit.
+## (Without Vlad's hit and run, which brings him in from a new side each time.)
 func test_melee_heroes_take_their_own_sides_of_a_big_monster() -> void:
 	var region := await bake_nav_rect(Rect2(-600, -600, 1200, 1200))
 	var g := (await spawn_frozen(GROUNT, Vector2(0, 0))) as MonsterBase
@@ -429,6 +432,7 @@ func test_melee_heroes_take_their_own_sides_of_a_big_monster() -> void:
 	for h: HeroBase in [vlad, ted]:
 		h.auto_use_ultimate = false
 		h.auto_use_active = false
+		h.instinct.temperament = null
 	await wait_seconds(5.0)
 	for h: HeroBase in [vlad, ted]:
 		var off: Vector2 = h.global_position - g.global_position

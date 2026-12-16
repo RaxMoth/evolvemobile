@@ -7,7 +7,8 @@ class_name DebugOverlay
 ##   • Active hero ring (cyan)
 ##   • Each entity's target line (yellow)
 ##   • Each entity's HP bar mini-icon (red/green) above the head
-##   • Each entity's name + state-chart state label
+##   • Each entity's name + state-chart state label, and why it left its
+##     fight (CombatInstinct.debug_line)
 ##   • Top-3 threat sources for each ally on the heroes team
 ##   • The abilities of each monster and of the followed hero: cooldown,
 ##     skill-tree modifiers and what the HUD slot shows (time left, ready,
@@ -142,6 +143,9 @@ func _collect_snapshots() -> void:
 			snap.state_str += " [" + TickScheduler.lod_name(TickScheduler.lod_of(entity as EntityBase)) + "]"
 			if (entity as EntityBase).is_stunned():
 				snap.state_str += " STUN"
+			var instinct: CombatInstinct = (entity as EntityBase).instinct
+			if instinct != null and not instinct.debug_line().is_empty():
+				snap.state_str += "  " + instinct.debug_line()
 		if entity is MonsterBase:
 			var m := entity as MonsterBase
 			if m.strategy_profile and m.strategy_profile.enabled:

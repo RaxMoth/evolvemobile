@@ -1,4 +1,4 @@
-[gd_scene load_steps=10 format=3 uid="uid://cvit7v54q45mk"]
+[gd_scene load_steps=11 format=3 uid="uid://cvit7v54q45mk"]
 
 [ext_resource type="PackedScene" uid="uid://ciqj3vjyob7jm" path="res://Scenes/NPCs/Monster/monster_base_class.tscn" id="1_75sub"]
 [ext_resource type="Resource" uid="uid://beh8ck0yckyl5" path="res://Scenes/NPCs/Monster/Grount/grount_stats.tres" id="2_n33a8"]
@@ -9,6 +9,7 @@
 [ext_resource type="PackedScene" path="res://Assets/Characters/grount/grount_body.tscn" id="8_body"]
 [ext_resource type="Resource" path="res://Assets/Characters/grount/grount_motion.tres" id="9_motion"]
 [ext_resource type="Resource" uid="uid://ccs50qow64lhh" path="res://Scenes/NPCs/Monster/Grount/abilities/grount_evolution.tres" id="10_evo"]
+[ext_resource type="Resource" path="res://Scenes/NPCs/Monster/Grount/grount_temperament.tres" id="20_temper"]
 
 [node name="Grount" instance=ExtResource("1_75sub")]
 monster_stats = ExtResource("2_n33a8")
@@ -26,6 +27,9 @@ visible = false
 
 [node name="ScreenNotifier" parent="." index="6"]
 rect = Rect2(-58, -114, 116, 118)
+
+[node name="Instinct" parent="."]
+temperament = ExtResource("20_temper")
 
 [node name="Rig" parent="." index="7" node_paths=PackedStringArray("body")]
 body = NodePath("GrountBody")

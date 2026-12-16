@@ -147,16 +147,33 @@ func _staff_step(delta: float) -> bool:
 	var distance: float = to_patient.length()
 	var reach: float = _heal_range()
 	if distance > reach * STAFF_CLOSE_IN:
-		if is_instance_valid(navigation_agent_2d):
-			_set_nav_target_lazy(patient.global_position)
-			_steer_along_nav(move_speed, delta)
-		else:
-			move_toward_point(patient.global_position, move_speed, delta)
+		walk_to(_bedside(patient), move_speed, delta)
 	else:
 		_face(to_patient, delta)
 	if distance <= reach and _is_attack_ready() and ability_system:
 		ability_system.use_basic_attack(patient)
 	return true
+
+
+## Where she stands to heal `patient`: at its side away from the enemy it is
+## in reach of, never in front of it.
+func _bedside(patient: HeroBase) -> Vector2:
+	if not is_target_valid():
+		return patient.global_position
+	var off: Vector2 = patient.global_position - target.global_position
+	if off.length() > _heal_range() * 2.0 or off.length_squared() < 1.0:
+		return patient.global_position
+	return patient.global_position + off.normalized() * _heal_range() * 0.6
+
+
+## She runs for shelter and still heals whoever is within the staff's reach:
+## the hurt come to her.
+func _on_withdraw_state_processing(delta: float) -> void:
+	if _in_heal_mode() and _is_attack_ready() and ability_system:
+		var patient := _staff_patient()
+		if patient != null and patient.global_position.distance_to(global_position) <= _heal_range():
+			ability_system.use_basic_attack(patient)
+	super._on_withdraw_state_processing(delta)
 
 
 ## Staff mode heals between fights too: she would otherwise walk into the next
