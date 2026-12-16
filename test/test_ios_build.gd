@@ -30,6 +30,8 @@ func test_the_project_is_set_up_for_an_iphone() -> void:
 	assert_true(orientation is int and orientation == DisplayServer.SCREEN_PORTRAIT, "portrait, as a number")
 	assert_false(bool(ProjectSettings.get_setting("display/window/ios/allow_high_refresh_rate", true)), "60 frames a second on a 120 Hz iPhone")
 	assert_eq(ProjectSettings.get_setting("application/config/name.ios"), "Better Hunt", "the name under the icon")
+	# Without it Godot exports on an ARM Mac only, and elsewhere refuses without naming a reason.
+	assert_true(bool(ProjectSettings.get_setting("rendering/textures/vram_compression/import_etc2_astc", false)), "the iPhone's texture format")
 	var version := String(ProjectSettings.get_setting("application/config/version", ""))
 	assert_true(RegEx.create_from_string("^\\d+\\.\\d+\\.\\d+$").search(version) != null, "config/version is three numbers (%s)" % version)
 	assert_true(ResourceLoader.exists(String(ProjectSettings.get_setting("application/boot_splash/image", ""))), "the launch image exists")

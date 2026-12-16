@@ -82,6 +82,8 @@ Pinned by `test/test_ios_build.gd`, `test/test_safe_area.gd` and `test/test_sett
 - **Thumbs.** The 60 px round buttons take a press up to 12 px above and below them (`RoundButton`).
 - **Name.** `config/name.ios` is what stands under the icon. `config/name` stays `EvolveMobile`:
   it names the folder of the save on a PC.
+- **Texture format.** `import_etc2_astc` is on because Godot's iOS export requires it. Without it
+  the export stops with "configuration errors" and an empty list, except on an ARM Mac.
 - **App icon:** `tools/art/app_icon.gd` makes `Assets/AppIcon/ios_icon_1024.png` from
   `Assets/Icon.jpg`: no transparency, no rounded corners, iOS cuts them itself.
 - **Launch image:** `tools/preview/Splash.tscn` renders `Assets/AppIcon/splash.png`.
