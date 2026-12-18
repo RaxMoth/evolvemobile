@@ -76,7 +76,7 @@ func test_scene_wires_her_kit() -> void:
 	assert_eq(screech.cone_range, 110.0)
 	var p := n.strategy_profile
 	assert_eq([p.ambush_from_stage, p.hunt_from_stage, p.ambush_max_heroes], [2, 3, 1])
-	assert_eq([p.hero_awareness_radius, p.isolation_radius, p.escape_dash_radius], [450.0, 280.0, 140.0])
+	assert_eq([p.hero_awareness_radius, p.isolation_radius, p.escape_dash_radius], [300.0, 280.0, 140.0])
 	assert_eq(p.farm_max_mob_health, [60.0, 60.0, 1000.0] as Array[float], "Bats only until Stage 3")
 	assert_true(p.escape_with_ability_2, "Shadow Swoop is her escape")
 	await _free([n])
@@ -94,7 +94,7 @@ func test_motion_full_speed_is_her_stage_1_speed() -> void:
 
 # ---------- stages ----------
 
-## HP 600/950/1250 at 150 and 400 XP, speed 102/126/150 (85/105/125 before
+## HP 600/950/1250 at 150 and 300 XP, speed 102/126/150 (85/105/125 before
 ## P1's +20 %); Screech 8/10/12 (Stage 3 8 until G2) in a 50/60/70 degree cone, Swoop 12/16/22; Night
 ## Swarm locked at Stage 1, then 4 a bite in 110 px every 18 s, then 5 in
 ## 140 px every 14 s.
@@ -122,7 +122,7 @@ func test_stage_numbers() -> void:
 			assert_false(swarm.is_unlocked_at(1), "no swarm at Stage 1")
 			assert_eq(swarm.cooldown, AbilityBase.LOCKED_COOLDOWN)
 		elif row[0] == 2:
-			assert_eq(n.get_evolution_threshold(), 400)
+			assert_eq(n.get_evolution_threshold(), 300)
 			assert_eq([swarm.damage, swarm.area_of_effect, swarm.cooldown], [4.0, 110.0, 18.0])
 		else:
 			assert_eq([swarm.damage, swarm.area_of_effect, swarm.cooldown], [5.0, 140.0, 14.0])

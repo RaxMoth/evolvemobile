@@ -243,7 +243,7 @@ func test_world_wires_the_vfx_manager() -> void:
 		assert_eq(vfx.camera, world.get_node(^"MainCam"), "camera wired")
 		assert_true(vfx.z_index > 10 and vfx.z_index < 100, "above the entities and their trails, under the fog")
 		var at := vfx.get_index()
-		assert_true(at > world.get_node(^"Deko").get_index(), "after the ground layers")
+		assert_true(at > world.get_node(^"%Map").get_index(), "after the map")
 		for holder: String in ["Spawns", "Heros", "MonsterSlot"]:
 			assert_true(at < world.get_node(holder).get_index(), "before %s" % holder)
 	world.free()

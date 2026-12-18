@@ -5,7 +5,7 @@ extends Node2D
 ## monster is moved to a random reachable point of this rectangle when the
 ## match starts. Off = it stays where World.tscn places it.
 @export var randomize_monster_spawn: bool = true
-@export var monster_spawn_zone: Rect2 = Rect2(3500, 300, 2000, 4800)
+@export var monster_spawn_zone: Rect2 = Rect2(2200, 250, 820, 2060)
 ## The longest the match start waits for the navigation map to answer, in real
 ## seconds. With the shipped asynchronous map and region iterations the map
 ## answers about 10 to 15 physics frames after World enters (0.2 to 0.3 s on a
@@ -140,8 +140,8 @@ func _setup_fog():
 	# (the .tscn root is a Node2D, the class_name is on the attached script).
 	var fog: FogOfWarSystem = preload("res://Scenes/World/FogOfWar/FogOfWarSystem.tscn").instantiate()
 	fog.name = "FogOfWar"
-	fog.world_size = Vector2(7500, 6000)
-	fog.world_offset = Vector2(0, 0)
+	fog.world_size = (%Map as WorldMap).size
+	fog.world_offset = Vector2.ZERO
 	fog.tile_size = 32
 
 	add_child(fog)

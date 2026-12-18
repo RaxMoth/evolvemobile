@@ -74,7 +74,8 @@ Max's priorities in order of importance:
 7. **No colour literals in the UI.** Colours come from `UiPalette` tokens and
    theme type variations (`tools/lint.sh` checks `Scenes/UI`).
 8. **Generated files are never edited by hand**: the UI kit, the theme, the
-   palette resource, rig sheets and bodies. Edit the source and rebuild
+   palette resource, rig sheets and bodies, the match map (scene, tile set,
+   navigation mesh: `tools/build_map.sh`). Edit the source and rebuild
    (see Tools).
 9. **Never run Godot on the project directory from a script or an agent**
    (the editor may have it open). The tools work on temp copies with their own
@@ -477,10 +478,11 @@ full, `EventBus.monster_evolved`.
 ## ⚡ Performance Systems
 
 Measured with `tools/bench.sh` (headless stress config: every camp, two mobs
-per slot, 232 mobs) and the **F3 debug overlay** (FPS, process/physics ms,
+per slot: up to 84 mobs on the jungle map's 14 camps, 232 on the 39 camps
+before it) and the **F3 debug overlay** (FPS, process/physics ms,
 node count, Phys2D objects and collision pairs, registry counts, LOD bucket
 counts, the VFX pool). Stress config in the editor: `SpawnManager`
-`min/max_active_spawns = 39`, `enable_lazy_activation = false`,
+`min/max_active_spawns = 14`, `enable_lazy_activation = false`,
 `stress_mob_multiplier = 2`.
 
 ### 1. Lazy Spawning / Despawning (`SpawnManager` + `MobSpawnArea`)
@@ -490,7 +492,7 @@ counts, the VFX pool). Stress config in the editor: `SpawnManager`
 @export var lazy_spawning: bool = true
 @export var activation_radius: float   # World camps: 200 px
 @export var deactivation_radius: float # World camps: 300 px (hysteresis)
-# SpawnManager: 26–30 of 39 camps are world-eligible; a camp only holds a
+# SpawnManager: 12–14 of 14 camps are world-eligible; a camp only holds a
 # virtual_count until a hero (or the monster) is inside its ring.
 ```
 
@@ -929,7 +931,7 @@ BASELINE=<file> tools/sim_trace.sh > new.txt    # determinism: byte-identical fo
 MONSTER=all tools/sim.sh 48 heroes 6            # balance per monster (also: monster side, THREAT=, SAVE=)
 SPEED=2 FPS=30 tools/sim.sh 12 heroes 2         # the same game at a device's step (SPEED, FPS, LOD=off)
 tools/bench.sh 5 2 900 300                      # performance in the stress config
-tools/bake_nav.sh · tools/build_rigs.sh · tools/build_skill_trees.sh   # regenerate, copy back
+tools/build_map.sh · tools/build_rigs.sh · tools/build_skill_trees.sh   # regenerate, copy back
 tools/build_locale.sh [--check]                 # strings.csv → the two .translation files
 python3 tools/art/build.py · python3 tools/art/make_theme.py           # UI kit, palette, theme
 tools/selftest.sh                               # the tools' own failure paths, with a fake Godot
@@ -1040,7 +1042,9 @@ Debug keys work in debug builds only (F3 overlay, F1 / K / M, Shift+R).
 | `Scenes/World/monster_slot.gd` | Spawns the selected monster in the enter pass | Rarely - the spawn point in the pass is load-bearing |
 | `Scenes/World/FogOfWar/fog_of_war_system.gd` | Exploration grid and fog quad | Fog rules |
 | `Scenes/NPCs/Hero/hero_exploration_controller.gd` | Formation and exploration | Tweaking exploration |
-| `tools/bake_nav.gd` | Bakes the Ground tiles into `Scenes/World/world_navigation.tres` | After editing the Ground tiles |
+| `Scenes/World/Map/jungle_map.txt` | The match map: thicket, trails, props, floors as text | Changing the map, then `tools/build_map.sh` |
+| `tools/map_builder.gd` | Builds the map scene, tile set and `Scenes/World/world_navigation.tres` from it | How the map is drawn or what is solid |
+| `Scenes/World/Map/world_map.gd` (WorldMap) | Map size, see-through trees, the minimap's thicket | Rarely |
 
 ### Presentation
 

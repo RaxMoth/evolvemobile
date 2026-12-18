@@ -4,16 +4,15 @@ extends TestCase
 ## test_menu_root.gd's): the pixel AnimatedSprite2D path (no scene carries one,
 ## no SpriteFrames, no MonsterVisualConfig frame swap or stage tint, no
 ## animated_sprite on EntityBase; EntityBase.visual_root() is the rig), the
-## pixel PNGs (the only raster images left are the ground tileset, the app
-## icons and the launch image), and every hand-written scene, and the rig move libraries, carry a
+## pixel PNGs (the only raster images left are the app icons and the
+## launch image), and every hand-written scene, and the rig move libraries, carry a
 ## uid in their header so references survive a move.
 
-## The raster images the game still uses: the ground tiles, the app icon
+## The raster images the game still uses: the app icon
 ## (project.godot config/icon), the iPhone's icon and the launch image.
 const RASTER_ALLOWED: Array[String] = [
 	"res://Assets/AppIcon/ios_icon_1024.png",
 	"res://Assets/AppIcon/splash.png",
-	"res://Scenes/World/Assets/tf_jungle_tileset.png",
 	"res://Assets/Icon.jpg",
 ]
 ## Hand-written resources outside Scenes/ that other files reference.

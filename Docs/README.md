@@ -35,7 +35,7 @@ tools/bench.sh 5 2 900 300    # performance in the stress config
 - **Regenerate generated files** (never edit them by hand):
   `python3 tools/art/build.py` (UI kit and icons),
   `python3 tools/art/make_theme.py palette theme shaders`,
-  `tools/build_rigs.sh`, `tools/build_skill_trees.sh`, `tools/bake_nav.sh`.
+  `tools/build_rigs.sh`, `tools/build_skill_trees.sh`, `tools/build_map.sh`.
 - **In a match**: tap a hero or press 1-4 / Tab to follow it, pinch (or a trackpad magnify gesture)
   to zoom, F3 for the debug overlay (debug builds).
 

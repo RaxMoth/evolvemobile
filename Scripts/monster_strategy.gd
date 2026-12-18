@@ -18,7 +18,7 @@ extends Resource
 
 @export_group("Awareness")
 ## Heroes inside this radius count as "near" (flee, retreat, no farming).
-@export var hero_awareness_radius: float = 400.0
+@export var hero_awareness_radius: float = 280.0
 ## A hero this close is fought regardless of strategy (README "Desperation").
 @export var cornered_radius: float = 70.0
 ## HUNT looks for heroes this far away.
@@ -38,11 +38,11 @@ extends Resource
 @export_range(0.0, 1.0) var resume_hp_pct: float = 0.8
 ## Regeneration while resting, as a fraction of max HP per second, once no
 ## damage was taken for regen_delay seconds.
-@export var rest_regen_pct_per_sec: float = 0.006
+@export var rest_regen_pct_per_sec: float = 0.015
 @export var regen_delay: float = 4.0
 ## A resting monster keeps at least this far from camp centres (camps
 ## activate around the monster, so resting next to one starts a fight).
-@export var rest_camp_clearance: float = 450.0
+@export var rest_camp_clearance: float = 240.0
 
 @export_group("Ambush")
 ## AMBUSH only engages a hero with at most this many heroes (itself included)
@@ -52,7 +52,7 @@ extends Resource
 
 @export_group("Farming")
 ## Camps with a hero this close are skipped.
-@export var camp_hero_avoid_radius: float = 500.0
+@export var camp_hero_avoid_radius: float = 300.0
 ## Per stage (index 0 = stage 1): only farm camps whose mobs have at most this
 ## much max HP, and leave tougher mobs alone (walk on; they leash home).
 ## Stage-1 Grount (Front Cleave 12 dmg / 4.5 s) lost ~350 HP to a 3-Hog camp
@@ -68,7 +68,7 @@ extends Resource
 ## candidates) passes this close to an obstacle camp's centre lies behind it:
 ## about the reach of a camp's mobs (they roam up to their 100 px leash from
 ## it and spot a walker 172 px away).
-@export var obstacle_clearance: float = 260.0
+@export var obstacle_clearance: float = 200.0
 ## Game seconds a boxed-in monster (every camp behind an obstacle) walks past
 ## the obstacles' mobs to the best camp instead of pacing beside them: they
 ## are no threat and no target for it until then (while its HP is at least

@@ -8,7 +8,7 @@ class_name FogOfWarSystem
 @export_range(0.0, 1.0) var fog_alpha: float = 0.85
 ## Snapped up to a whole number of tiles in _ready, so the exploration texture
 ## covers exactly this rectangle (the shader and the minimap both map by it).
-@export var world_size: Vector2 = Vector2(9200, 5185)
+@export var world_size: Vector2 = Vector2(3200, 2560)
 @export var world_offset: Vector2 = Vector2(0, 0)
 ## How far the fog quad extends past the world on every side, so the camera
 ## never sees its edge. The GPU only shades on-screen fragments, so a large

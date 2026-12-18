@@ -4,13 +4,13 @@
 
 [resource]
 script = ExtResource("1_strategy")
-hero_awareness_radius = 350.0
+hero_awareness_radius = 260.0
 cornered_radius = 90.0
 retreat_hp_pct = 0.25
 retreat_min_heroes = 3
 rest_hp_pct = 0.4
 resume_hp_pct = 0.75
-rest_regen_pct_per_sec = 0.008
+rest_regen_pct_per_sec = 0.02
 dash_min_range = 110.0
 dash_cleave_window = 99.0
 escape_with_ability_2 = false

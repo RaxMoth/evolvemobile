@@ -116,9 +116,9 @@ func test_scene_wires_his_kit() -> void:
 	assert_eq(chop.cone_range, 85.0)
 	assert_eq([chop.lifesteal_pct, axe.lifesteal_pct, stomp.lifesteal_pct], [0.0, 0.0, 0.0], "no lifesteal")
 	var p := g.strategy_profile
-	assert_eq([p.hero_awareness_radius, p.cornered_radius], [350.0, 90.0])
+	assert_eq([p.hero_awareness_radius, p.cornered_radius], [260.0, 90.0])
 	assert_eq([p.retreat_hp_pct, p.retreat_min_heroes], [0.25, 3])
-	assert_eq([p.rest_hp_pct, p.resume_hp_pct, p.rest_regen_pct_per_sec], [0.4, 0.75, 0.008])
+	assert_eq([p.rest_hp_pct, p.resume_hp_pct, p.rest_regen_pct_per_sec], [0.4, 0.75, 0.02])
 	assert_eq(p.farm_max_mob_health, [60.0, 150.0, 1000.0] as Array[float])
 	assert_eq([p.dash_min_range, p.dash_cleave_window, p.slam_min_targets], [110.0, 99.0, 2])
 	assert_false(p.escape_with_ability_2, "the axe is no escape")
@@ -165,12 +165,12 @@ func test_stage_numbers() -> void:
 	await _free([g])
 
 
-## Bristled Hide: hits land x0.85 at Stage 1, x0.90 at Stage 2, in full at
+## Bristled Hide: hits land x0.90 at Stage 1, x0.95 at Stage 2, in full at
 ## Stage 3 (MonsterStats.damage_taken_mult_per_stage).
 func test_armour_cracks_at_stage_3() -> void:
 	var g := await _gorrak()
 	var v := await _hero(Vector2(3000, 0))
-	for row: Array in [[1, 85.0], [2, 90.0], [3, 100.0]]:
+	for row: Array in [[1, 90.0], [2, 95.0], [3, 100.0]]:
 		evolve_to(g, int(row[0]))
 		var hp: float = g.get_health()
 		EventBus.deal_damage(v, g, 100.0)
@@ -456,7 +456,7 @@ func test_tree_nodes_act_on_his_copies() -> void:
 	assert_true(v.is_stunned(), "the axe stuns with Concussive Axe")
 	var hp: float = g.get_health()
 	EventBus.deal_damage(v, g, 100.0)
-	assert_near(hp - g.get_health(), 100.0 * 0.95 * 0.85, 0.001, "Mud Armour on top of the Stage 1 armour")
+	assert_near(hp - g.get_health(), 100.0 * 0.95 * 0.9, 0.001, "Mud Armour on top of the Stage 1 armour")
 	evolve_to(g, 3)
 	assert_near(chop.cone_angle, 90.0 + 10.0, 0.001, "Wide Arc at Stage 3")
 	assert_near(axe.damage, 18.0 * 1.2, 0.001, "Honed Tusks at Stage 3")

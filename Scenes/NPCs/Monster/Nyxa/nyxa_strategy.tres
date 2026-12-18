@@ -4,12 +4,12 @@
 
 [resource]
 script = ExtResource("1_strategy")
-hero_awareness_radius = 450.0
+hero_awareness_radius = 300.0
 cornered_radius = 60.0
 retreat_hp_pct = 0.4
 rest_hp_pct = 0.5
 resume_hp_pct = 0.85
-rest_regen_pct_per_sec = 0.007
+rest_regen_pct_per_sec = 0.0175
 ambush_max_heroes = 1
 isolation_radius = 280.0
 farm_max_mob_health = Array[float]([60.0, 60.0, 1000.0])

@@ -33,8 +33,8 @@ charcoal screens, chunky hand-drawn chibis with thick ink outlines on
 copper-outlined cards, bold white lettering (Lilita One) outlined in ink,
 carved-wood nav plaques around a mossy-stone HUNT arch. The hero side reads
 warm (copper, amber, moss), the monster side dangerous (crimson, purple). The
-same SVG rigs stand in the lobby, on the cards and fight in the match, on the
-pixel jungle tiles under a muted grade. See "Visual Systems".
+same SVG rigs stand in the lobby, on the cards and fight in the match, in a
+jungle drawn in the same hand. See "Visual Systems".
 
 **The screens**: Lobby (the campfire and the lair: tap a side to choose it)
 → Rosters and character pages with ranked skill trees (Heroes / Growth /
@@ -65,10 +65,11 @@ strategy, Opponent Threat) → the match with its HUD → the match result
 **Round Phase** (Auto-Battle):
 
 1. **Heroes spawn** at full strength (Level 1) in safe zone
-2. **Monster spawns** weak (Stage 1) at a random reachable point of Zone 3
+2. **Monster spawns** weak (Stage 1) at a random reachable point of the
+   eastern third of the map
 3. **AI Executes**: Both sides follow pre-configured behavior
 4. **Confrontation**: Teams clash based on strategy
-5. **Victory**: One side is eliminated, or the 10-minute clock runs out
+5. **Victory**: One side is eliminated, or the 5-minute clock runs out
 
 The round plays faster than real time, everybody walks 20 % faster than
 before batch P1, and the HUD's speed button makes it faster still (see Match
@@ -90,10 +91,46 @@ Speed).
 ### Win Conditions
 
 - **Heroes Win**: Kill the monster at any stage
-- **Monster Wins**: Kill all 4 heroes, or survive until the 10-minute match
+- **Monster Wins**: Kill all 4 heroes, or survive until the 5-minute match
   clock runs out (a timeout is a monster win; the clock counts unpaused game
-  time, `GameManager`)
+  time, `GameManager`; see Match length)
 - **No draws**
+
+### Match length
+
+A hunt takes about 3 to 3½ minutes and never more than 5: the clock ends it at 5:00
+(`GameManager.DEFAULT_MAX_DURATION_SEC` 300, a monster win). Everything else
+is sized so that the clock rarely has to: the map (Map Design), the camps and
+what a kill is worth (Mob Camps), how fast a resting monster heals and the
+heroes' tracks (Hero Exploration AI). The budget of a round on the match
+clock:
+
+| Phase | Clock | What happens |
+|---|---|---|
+| Setting out | 0:00-1:10 | the heroes leave camp and clear the camps on their way (a walk right across the map takes about 35 s); the monster farms towards Stage II (median 1:25) |
+| The first fight | median 1:10 | 1 in 10 before 0:30, 9 in 10 by 1:51; the monster is still at Stage I in 6 of 10 and breaks off when it is losing |
+| The hunt closes in | from 1:15 | the heroes follow the monster's tracks, exactly from 2:40; Stage III comes at a median 2:13 |
+| The decision | median 3:10 | clash, break off, come back (Fight Identity) until one side falls |
+| The clock | 5:00 | the monster wins what is still undecided (11 of 288 matches) |
+
+Measured over 288 matches (48 seeds per monster and side, threat 0;
+`MONSTER=all tools/sim.sh 48 <side>`), match clock:
+
+| | Grount | Nyxa | Gorrak | All |
+|---|---|---|---|---|
+| Median match | 3:36 | 3:23 | 2:51 | **3:10** |
+| 9 of 10 matches end by | 4:43 | 4:49 | 3:51 | 4:34 |
+| 1 of 10 ends before | 1:18 | 1:16 | 1:32 | 1:22 |
+| First fight, median | 1:13 | 1:29 | 0:48 | 1:10 |
+| Ended by the clock (of 48, heroes / monster side) | 2 / 2 | 4 / 3 | 0 / 0 | 11 of 288 |
+
+The columns per monster are the heroes side; the monster side replays nearly
+the same matches. The clock runs 1.2 times as fast as a wall clock (Match
+Speed), so the median hunt takes **2:39 of real time** at the normal
+setting and 1:19 on fast. Every match has a fight (no match of the
+288 without contact); on the old map (7520 x 6016, 39 camps, a
+10-minute clock) the first fight came at a median 4:50 / 5:10 / 4:22 (Grount /
+Nyxa / Gorrak) and a hunt of Grount took 7:05.
 
 ### Match Speed
 
@@ -132,7 +169,9 @@ Stage 1 (46 of 144 end at Stage 1, was 38; Grount first meets the heroes at
 309 game s, was 392), see Measured Balance. After fix batch G2 (contact for
 every monster and the final retune; 288 matches at 48 seeds per side) the
 median match is 404 game s, **337 s real** at the normal setting (168 s on
-fast), and the median first contact 363 game s (303 real).
+fast), and the median first contact 363 game s (303 real). The jungle map
+then made the round itself shorter: 191 game s, **159 s real** (80 s on
+fast), first contact at 71 game s (see Match length).
 
 **Waiting, measured** (fix batch P2, the pace metric in every sim row:
 Headless Tools "Pace"): the user's "it should not feel like waiting" is the
@@ -161,10 +200,10 @@ opening walk differs with the step (P2B's opening camp is meant to fix it).
   factor on fast). Godot scales every delta, timer, tween, animation and
   particle with it, so movement, cooldowns, the HUD's countdowns, toasts and
   effects all speed up together and nothing drifts apart.
-- **Game seconds**: the match clock, the 10-minute cap, cooldown numbers and
+- **Game seconds**: the match clock, the 5-minute cap, cooldown numbers and
   every duration in this README count game seconds. At the base speed the
-  clock runs 1.2 times as fast as a wall clock (a full 10-minute match takes
-  8:20), on fast 2.4 times (4:10).
+  clock runs 1.2 times as fast as a wall clock (a full 5-minute match takes
+  4:10), on fast 2.4 times (2:05).
 - **Match timers stop with the match**: everything that belongs to the
   match waits on a pausable timer (`create_timer(t, false)`: Trap Cage, the
   taunt, a mine's lifetime and fuse, the Supply Drop, the slam and dash, a
@@ -518,21 +557,25 @@ plus its stats, strategy and ability `.tres` (see "Shared Monster Framework"
 and "Character Roster"). Hero wins at threat 0 are `MONSTER=<id> tools/sim.sh
 48 heroes 6` / `... 48 monster 6` (fresh save, reproducible since 6.2); the
 target is 40-60 % per monster on both sides. The columns repeat the latest
-measurement: Fight Identity's 48 seeds per side (see Measured Balance). All
+measurement: the jungle map's 48 seeds per side (see Measured Balance). All
 three are inside the target on both sides; one standard error of 48 seeds is
 7 points.
 
 | Monster | Role | Owned / unlock | Heroes meet it after | HP (S1 / S2 / S3) | Evolves at (total XP) | Hero wins, heroes side / monster side | Timeouts (H / M) |
 | ------- | ---- | -------------- | -------------------- | ----------------- | --------------------- | ------------------------------------ | ---------------- |
-| **Grount**, the Bull | brute: cone cleave, ram dash, leaping slam | from the start | 0 hunts | 800 / 1400 / 2200 | 150 / 300 | 46 % / 46 % | 1 / 1 |
-| **Nyxa**, the Dusk Matriarch | stalker: lifesteal skirmisher, bat aura | 2,500 Leaves once a monster is Lv 3 | 3 hunts | 600 / 950 / 1250 | 150 / 400 | 58 % / 56 % | 1 / 1 |
-| **Gorrak**, the Boar King | brute: armoured, returning axe, stunning stomp | 3,000 Leaves once a monster is Lv 3 | 6 hunts | 1100 / 1450 / 1700 | 150 / 500 | 52 % / 54 % | 2 / 1 |
+| **Grount**, the Bull | brute: cone cleave, ram dash, leaping slam | from the start | 0 hunts | 800 / 1400 / 2200 | 150 / 300 | 44 % / 42 % | 2 / 2 |
+| **Nyxa**, the Dusk Matriarch | stalker: lifesteal skirmisher, bat aura | 2,500 Leaves once a monster is Lv 3 | 3 hunts | 600 / 950 / 1250 | 150 / 300 | 56 % / 56 % | 4 / 3 |
+| **Gorrak**, the Boar King | brute: armoured, returning axe, stunning stomp | 3,000 Leaves once a monster is Lv 3 | 6 hunts | 1100 / 1450 / 1700 | 150 / 500 | 48 % / 52 % | 0 / 0 |
 
 - Every monster heals to full on evolving (`heal_to_full_on_evolution`).
   Each has a per-stage table for every ability, so `stage_N_damage_multiplier`
   only matters for an untabled ability.
-- At Opponent Threat 1-4 (the AI monster's build grows with the player's
-  ranks) every parity cell but one is inside 35-65 % (Nyxa at threat 3: 33 %;
+- At Opponent Threat 1-4 on the jungle map eight of the twelve parity cells
+  are inside 35-65 % (48 seeds): Gorrak is too strong with a build (33 / 40 /
+  33 / 27 % hero wins) and Nyxa at threat 4 too weak (71 %); open, see the
+  table under "Opponent Threat".
+- At Opponent Threat 1-4 before the jungle map (the AI monster's build grows with the player's
+  ranks) every parity cell but one was inside 35-65 % (Nyxa at threat 3: 33 %;
   table under "Opponent Threat"; fix batch G3 had all of them, G2 had 14 of 24: the AI capstones won threat 4 and
   Grount threats 2-3). The AI builds no capstone since G3; Gorrak at threat
   4 (35 %) is at the lower edge.
@@ -658,7 +701,7 @@ hunts (`opponent_after_matches`).
 | **HP**           | 600                | 950 (heals to full)    | 1250 (heals to full)     |
 | **Speed**        | 102                | 126                    | 150                      |
 | **Scale**        | 1.0                | 1.12                   | 1.25                     |
-| **XP Required**  | Start              | 150 XP                 | 400 XP                   |
+| **XP Required**  | Start              | 150 XP                 | 300 XP                   |
 
 Reach 110 (`base_attack_range`); she is MELEE like every monster: she closes
 to her reach and holds her spot between casts (no strafing, no preferred
@@ -709,7 +752,7 @@ and the Heroes side meets him after 6 hunts (`opponent_after_matches`).
 | Attribute        | Stage 1 (Tusker) | Stage 2 (Warlord)   | Stage 3 (Boar King)  |
 | ---------------- | ---------------- | ------------------- | -------------------- |
 | **HP**           | 1100             | 1450 (heals to full) | 1700 (heals to full) |
-| **Damage taken** | × 0.85           | × 0.90              | × 1.00               |
+| **Damage taken** | × 0.90           | × 0.95              | × 1.00               |
 | **Speed**        | 67.2             | 76.8                | 88.8                 |
 | **Scale**        | 1.0              | 1.15                | 1.3                  |
 | **XP Required**  | Start            | 150 XP              | 500 XP               |
@@ -718,8 +761,8 @@ Reach 85 (`base_attack_range`); MELEE, he closes to his reach and holds his
 spot between casts (`min_distance` 20) and leaves Fight past 110 px. Every ability has a
 per-stage table, so the stage damage multiplier never applies to him.
 
-- **Bristled Hide** (passive slot, his armour): every hit on him lands × 0.85
-  at Stage 1 and × 0.90 at Stage 2 (`MonsterStats.damage_taken_mult_per_stage`,
+- **Bristled Hide** (passive slot, his armour): every hit on him lands × 0.90
+  at Stage 1 and × 0.95 at Stage 2 (`MonsterStats.damage_taken_mult_per_stage`,
   after the tree's damage-taken nodes); at Stage 3 the armour is gone.
 - **Cleaver Chop** (ability 1, `BullFrontCleave`): an 85 px cone of
   70 / 80 / 90°, 14 / 18 / 18 damage every 2.8 / 2.6 / 2.2 s.
@@ -749,65 +792,72 @@ per-stage table, so the stage damage multiplier never applies to him.
 
 ---
 
-## 🗺️ Map Design - "Primal Jungle" (9200x5185)
+## 🗺️ Map Design - "Primal Jungle" (3200x2560)
 
-### Zone Layout
+One hunt takes about 3 to 3½ minutes and never more than 5 (see "Match length"), and
+the map is sized for it: 50 x 40 cells of 64 px, about half of them open. The
+heroes' camp is in the west, the monster starts somewhere in the eastern
+third, and a hero crosses the map in about 35 seconds. Every road is a loop:
+blocks of thicket stand in a net of trails, so there is always a second way
+round and no dead end to be cornered in.
 
 ```
-╔═══════════════════════════════════════════════════════════════╗
-║  ZONE 1: Hero Spawn (0-2000)                                  ║
-║  └─ Safe area, team formation                                 ║
-╠═══════════════════════════════════════════════════════════════╣
-║  ZONE 2: Bat Territory (2000-3500)                            ║
-║  └─ Bat camps (6 hero XP / 8 monster XP per Bat)              ║
-║  └─ Light farming zone for heroes                             ║
-╠═══════════════════════════════════════════════════════════════╣
-║  ZONE 3: Mixed Territory (3500-5500) ⚠️ CONTESTED             ║
-║  └─ 3 Bat camps + 2 Hog camps                                 ║
-║  └─ Monster spawn location (random in zone)                   ║
-║  └─ First contact probability: HIGH                           ║
-╠═══════════════════════════════════════════════════════════════╣
-║  ZONE 4: Hog Territory (5500-7000) 🐗 MONSTER PARADISE        ║
-║  └─ Hog camps (15 hero XP / 25 monster XP per Hog)            ║
-║  └─ (planned: 1 Elite camp)                                   ║
-║  └─ Monster farming priority                                  ║
-╠═══════════════════════════════════════════════════════════════╣
-║  ZONE 5: Deep Jungle (7000-9200) 🌲 ENDGAME                   ║
-║  └─ (planned: 2 Elite camps, high risk/reward)                ║
-║  └─ Dense fog of war                                          ║
-║  └─ Stage 3 monster hunting grounds                           ║
-╚═══════════════════════════════════════════════════════════════╝
+╔══════════════╦═══════════════════════════════╦═════════════════╗
+║ HERO CAMP    ║ THE RING OF TRAILS            ║ MONSTER GROUNDS ║
+║ x 0-800      ║ x 800-2200                    ║ x 2200-3200     ║
+║ tents, fire, ║ north road, ruins with the    ║ spawn anywhere  ║
+║ a first Bat  ║ totem in the middle, south    ║ in x 2200-3020, ║
+║ camp beside  ║ road; Bat and Hog camps on    ║ y 250-2310      ║
+║              ║ every way                     ║                 ║
+╚══════════════╩═══════════════════════════════╩═════════════════╝
 ```
 
-The zone diagram is the design intent. `World.tscn` ships 39 camps (29 Bat,
-10 Hog); the Elite camps are designed, not built.
+- **The source is one text file**, `Scenes/World/Map/jungle_map.txt`: a
+  character per cell (`#` thicket, `.` grass, `"` darker meadow), then one
+  line per trail, prop (tree, rock, ruin) and camp floor. `tools/build_map.sh`
+  builds the map scene (`Scenes/World/Map/JungleMap.tscn`, script `WorldMap`),
+  its tile set and the navigation mesh from it (`tools/map_builder.gd`);
+  nobody edits those by hand, and `test/test_world_map.gd` fails when they are
+  stale. The camps and the spawns are nodes in `World.tscn`.
+- **What looks solid is solid**: the thicket with its trunks and the foot of
+  every tree, rock, pillar and tent are holes in the navigation mesh, kept
+  14 px wide of by every body (`AGENT_RADIUS`). Paths go round them, direct
+  moves (strafing, dodging, dashes) end at them or slide along them
+  (`EntityBase.move_toward_point`), and a walker more than 16 px off its path
+  gets a new one (`GameUtils.NAV_PATH_MAX_STRAY`; at the engine's 100 px a
+  fighter who had side-stepped cut the corner through the tree). Checked over
+  36 headless matches: not one of 163,083 logged positions inside a wall or a
+  prop.
+- **A tree never hides a fight**: a prop taller than a character turns
+  see-through (`WorldMap.hidden_alpha` 0.42) while somebody stands behind it.
+
+14 camps ship (9 Bat, 5 Hog). Elite camps are designed, not built.
 
 ### Mob Camps
 
 | Type           | HP  | Damage | Cooldown | Camp Size | Hero XP | Monster XP | Total XP (Monster) |
 | -------------- | --- | ------ | -------- | --------- | ------- | ---------- | ------------------ |
-| **Bat Camp**   | 50  | 5      | 1.5s     | 3         | 6       | 8          | 24 XP              |
-| **Hog Camp**   | 100 | 10     | 1.0s     | 3         | 15      | 25         | 75 XP              |
+| **Bat Camp**   | 50  | 5      | 1.5s     | 3         | 9       | 18         | 54 XP              |
+| **Hog Camp**   | 100 | 10     | 1.0s     | 3         | 22      | 50         | 150 XP             |
 | **Elite Camp** | 180 | 15     | 0.9s     | 2         | 50      | 50         | 100 XP (planned, not built) |
 
 Mob numbers live on the scenes (`mobs_base_class.tscn` for the Bat's
 defaults, `Hog.tscn`): `max_health`, `base_attack_damage`, `attack_cooldown`,
-`hero_xp_value`, `xp_value`. Bats fly at 180 px/s, Hogs walk at 84. One Bat
-camp holds 2 Bats, every other camp 3.
+`hero_xp_value`, `xp_value`. Bats fly at 180 px/s, Hogs walk at 84.
 
-**Total Map XP** (for the monster, all 39 camps once; 26-30 of them are
-eligible per match and every camp respawns after 40 s):
+**Total Map XP** (for the monster, all 14 camps once; 12-14 of them are
+eligible per match and every camp respawns after 30 s):
 
-- Bats: 688 XP (86 Bats in 29 camps)
-- Hogs: 750 XP (30 Hogs in 10 camps)
-- **Total configured**: 1,438 XP, about 5x the 300 Grount needs for Stage 3
+- Bats: 486 XP (27 Bats in 9 camps)
+- Hogs: 750 XP (15 Hogs in 5 camps)
+- **Total**: 1,236 XP, about 4x the 300 Grount needs for Stage 3
 
 ### Spawn System
 
-- **MobSpawnArea**: 39 circular camps (116 mobs configured). `SpawnManager` picks 26–30 of them as world-eligible per match and only instantiates a camp while a hero is inside its activation ring (200 px; despawn beyond 300 px)
-- **Respawn Time**: 40 s on every camp in `World.tscn` (prefab default 10 s), in game seconds on a pausable timer (a paused match respawns nothing). Dead and despawned mobs are recycled from a pool instead of re-instantiated
+- **MobSpawnArea**: 14 circular camps (`BatCamp.tscn`, `HogCamp.tscn`: 42 mobs, each camp with its own ground). `SpawnManager` picks 12–14 of them as world-eligible per match and only instantiates a camp while a hero is inside its activation ring (200 px; despawn beyond 300 px)
+- **Respawn Time**: 30 s on every camp in `World.tscn` (prefab default 10 s), in game seconds on a pausable timer (a paused match respawns nothing). Dead and despawned mobs are recycled from a pool instead of re-instantiated
 - **Respawn on time** (fix batch P2): a dead mob comes back `respawn_time` after its death whether or not anyone is near: as a live mob when its camp is active then, else into the camp's `virtual_count`, which the next activation spawns. Until P2 a deactivation cancelled the waiting respawns and the next activation folded them back in at once, so a camp that was cleared and left read as empty to the monster's camp choice (`MonsterBase._pick_camp` counts `virtual_count` and live mobs) for the rest of the match, but refilled the moment someone walked past it again. Only Shift+R (`reset_population`) cancels a waiting respawn
-- **Monster placement** (`world.gd _place_monster`): the start waits for the navigation map, not a number of frames. Until the map answers (`GameUtils.nav_map_answers`: synchronised, with the region's polygons in) every miss waits for the world's next map sync (`NavigationServer2D.map_changed`), then tries on the physics frame after it. With the shipped asynchronous map and region iterations the map answered 10 to 14 physics frames after World entered in a muted 60 fps window (about 0.25 s; 0.34 to 0.59 game seconds at the base and the fast speed; 14 frames under the load of 12 busy processes on 8 cores) and about 95 in an unthrottled headless run (the sims and tests turn the asynchronous iterations off: there it answers on the second physics frame, as before). If it never answers within `nav_wait_limit_sec` (10 real seconds), the monster keeps `MonsterSlot.spawn_position`, inside Zone 3, and the match goes on. The old placement gave up after 180 physics frames, frames that an unthrottled or a fast run passes in a fraction of the wait
+- **Monster placement** (`world.gd _place_monster`): the start waits for the navigation map, not a number of frames. Until the map answers (`GameUtils.nav_map_answers`: synchronised, with the region's polygons in) every miss waits for the world's next map sync (`NavigationServer2D.map_changed`), then tries on the physics frame after it. With the shipped asynchronous map and region iterations the map answered 10 to 14 physics frames after World entered in a muted 60 fps window (about 0.25 s; 0.34 to 0.59 game seconds at the base and the fast speed; 14 frames under the load of 12 busy processes on 8 cores) and about 95 in an unthrottled headless run (the sims and tests turn the asynchronous iterations off: there it answers on the second physics frame, as before). If it never answers within `nav_wait_limit_sec` (10 real seconds), the monster keeps `MonsterSlot.spawn_position`, inside its spawn zone, and the match goes on. The old placement gave up after 180 physics frames, frames that an unthrottled or a fast run passes in a fraction of the wait
 - **Leash Distance**: Mobs return if heroes run too far (100 px from the camp centre)
 - **Camp Clearing**: Important strategic decision (delay monster vs gain XP)
 
@@ -823,9 +873,9 @@ monster and side.
 
 | Timing              | Hero Level | Monster Stage | Hero DPS | Fight Duration | Target Win Rate             |
 | ------------------- | ---------- | ------------- | -------- | -------------- | --------------------------- |
-| **Early** (0-3 min) | 1-2        | Stage 1       | 35-40    | ~20-23s        | 70% Heroes / 30% Monster    |
-| **Mid** (3-6 min)   | 2-3        | Stage 2       | 42-48    | ~30-35s        | 50% Heroes / 50% Monster ✅ |
-| **Late** (6+ min)   | 3-4        | Stage 3       | 50-56    | ~40-45s        | 35% Heroes / 65% Monster    |
+| **Early** (0-1:15)  | 1-2        | Stage 1       | 35-40    | ~20-23s        | 70% Heroes / 30% Monster    |
+| **Mid** (1:15-2:15) | 2-3        | Stage 2       | 42-48    | ~30-35s        | 50% Heroes / 50% Monster ✅ |
+| **Late** (2:15+)    | 3-4        | Stage 3       | 50-56    | ~40-45s        | 35% Heroes / 65% Monster    |
 
 ### Strategic Implications
 
@@ -862,15 +912,16 @@ Early Ambush        ⚠️ 40% Win            ✅ 60% Win
 - Reduce monster Stage 3 damage multiplier (2.0x → 1.8x) — applied to Grount in 6.3: his
   tabled Stage 3 damage × 0.9 (see Measured Balance below)
 
-**If Matches Too Long (>10 min)**:
+**If Matches Too Long (>5 min)**:
 
-- Reduce map size or add shortcuts
+- Reduce map size or add shortcuts: done with the jungle map (a fifth of the
+  old area, every road a loop; see Match length)
 - Increase movement speeds (+10-15 for both sides): done in P1, +20 % for
   everybody, which took 12 % off the median match in game seconds (see Match
   Speed)
 - Buff damage across the board (+20%)
 
-**If Matches Too Short (<4 min)**:
+**If Matches Too Short (<2 min)**:
 
 - Increase all HP pools (+20%)
 - Reduce damage (-15%)
@@ -880,7 +931,8 @@ Early Ambush        ⚠️ 40% Win            ✅ 60% Win
 
 The target is 40–60 % hero wins per monster on both sides
 (`MONSTER=<id> tools/sim.sh 48 heroes 6` and `... 48 monster 6`, reproducible
-since 6.2). A timeout is a monster win at the 10-minute clock. These tables are
+since 6.2). A timeout is a monster win at the clock (5 minutes on the jungle map, 10
+before it, so the rows above the last compare only among themselves). These tables are
 fresh saves, threat 0; the balance at each Opponent Threat level is under
 "Opponent Threat".
 
@@ -894,6 +946,7 @@ fresh saves, threat 0; the balance at each Opponent Threat level is under
 | G2: contact for every monster, XP 100, awareness 600 (48 seeds) | 38 % | 38 % | 1 / 1 | 310 s / 310 s | 324 s / 321 s |
 | G3: mob swings on their timer (48 seeds) | 38 % | 40 % | 0 / 0 | 295 s / 294 s | 318 s / 318 s |
 | Fight Identity (48 seeds) | **46 %** | **46 %** | 1 / 1 | 294 s / 294 s | 290 s / 290 s |
+| Jungle map: 3200 x 2560, 5-minute clock (48 seeds) | **44 %** | **42 %** | 2 / 2 | 130 s / 131 s | 74 s / 74 s |
 
 - G3 (mob swings on their timer, `MONSTER=all tools/sim.sh 48 <side> 2`):
   Grount's heroes side at 96 seeds is 45 % (1 timeout, median Stage 3 305 s,
@@ -923,6 +976,7 @@ fresh saves, threat 0; the balance at each Opponent Threat level is under
 | G2: contact for every monster, XP 100, screech 12 at Stage 3 (48 seeds) | 62 % | 62 % | 3 / 3 | 360 s / 360 s | 369 s / 369 s |
 | G3: mob swings on their timer (48 seeds) | 54 % | 54 % | 3 / 3 | 357 s / 357 s | 382 s / 382 s |
 | Fight Identity (48 seeds) | **58 %** | **56 %** | 1 / 1 | 345 s / 344 s | 310 s / 310 s |
+| Jungle map: 3200 x 2560, 5-minute clock (48 seeds) | **56 %** | **56 %** | 4 / 3 | 131 s / 132 s | 90 s / 90 s |
 
 - Until G2 Nyxa's wins were almost all timeouts: in 17 of 48 matches the
   heroes never met her (6.4), 6 of 24 per side at P1. Two bugs did it, not
@@ -940,7 +994,20 @@ fresh saves, threat 0; the balance at each Opponent Threat level is under
 | G2: contact for every monster, XP 100, Stage 3 HP 1700 (48 seeds) | 44 % | 42 % | 0 / 0 | 330 s / 330 s | 379 s / 379 s |
 | G3: mob swings on their timer (48 seeds) | 42 % | 44 % | 1 / 1 | 319 s / 319 s | 357 s / 357 s |
 | Fight Identity (48 seeds) | **52 %** | **54 %** | 2 / 1 | 353 s / 352 s | 262 s / 263 s |
+| Jungle map: 3200 x 2560, 5-minute clock (48 seeds) | **48 %** | **52 %** | 0 / 0 | 138 s / 138 s | 48 s / 48 s |
 
+- Jungle map (the 3200 x 2560 map with its 5-minute clock, see Map Design
+  and Match length; measured on Godot 4.7.0 on Windows): all six cells are
+  inside 40-60 %, and every one of the 288 matches has a fight. The monster
+  wins only as a Stage III monster: all of its 145 wins, while the 116
+  matches that ended with it at Stage I or II were all hero wins. That is
+  why the retune was about growth, not about damage: a Bat pays the monster 18
+  XP and a Hog 50 (8 and 25), Nyxa reaches Stage III at 300 XP (400: with
+  Bats only she got there in 17 of 48 matches and the heroes won 73 %), and
+  Gorrak's hide takes × 0.90 / × 0.95 (× 0.85 / × 0.90: with the fast growth
+  he won 67-75 %). First met at Stage I (177 of 288 matches) the heroes win
+  35 of 66 / 40 of 55 / 26 of 56 (Grount / Nyxa / Gorrak), at Stage II 6 of
+  30 / 14 of 38 / 22 of 40.
 - Fight Identity (fighters who break off and come back, see that section),
   measured on Godot 4.7.0 on Windows with the sim's own steps: all six cells
   are inside 40-60 %. By the monster's stage at the
@@ -1156,8 +1223,8 @@ Underdark: Defense and Lucky Defense for the in-match readability.
 - Chunky chibi characters (the characters area's art, ten of them) as SVG
   cut-out rigs: the same rig in the lobby, on the cards, in the HUD and in
   the match.
-- The match keeps the 16 px pixel jungle tiles under a muted, darker grade
-  so the ink-outlined rigs are the brightest thing on screen.
+- The match map is drawn like the characters: ink outlines, flat fills, the
+  same palette, muted so the rigs are the brightest thing on screen.
 - Every ability gets a pooled, cheap SVG effect and a body move; numbers and
   shake are capped so a big fight stays readable.
 - Lilita One for display text ("Lv.N", headers, buttons, numbers), the
@@ -1677,42 +1744,38 @@ Gorrak and the Bat and Hog mobs.
   frozen moments of each (`-- group=heroes|monsters|small` or ids such as
   `irelia,vlad`).
 
-### Ground Style (pixel tiles under the chibi palette)
+### Ground Style (the jungle in the characters' hand)
 
-The match keeps the 16 px pixel jungle tiles (no SVG ground redraw) and grades
-them so they sit under the muted chibi palette: darker and calmer, the dirt
-still brown and the grass still green, so the ink-outlined rigs are the
-brightest thing on screen. The trees and props are tiles too and get the same
-grade (they are not redrawn).
+The map is the same vector art as the characters: ink outlines, flat fills,
+the Jungle Guild palette, and their scale (a hero is about 45 px tall, a tree
+two to four times that). It used to be 16 px pixel tiles under a colour
+grade.
 
-- **`Assets/Shaders/ground_grade.gdshader`** is the material of World.tscn's
-  two TileMapLayers, `Ground` and `Deko` (one shared ShaderMaterial; it
-  replaces their default fragment, no extra pass). It desaturates toward the
-  luma (`saturation` 0.72), pulls the tileset's electric greens toward deep
-  moss (`green_target`, `green_pull` 0.45; only pixels whose green leads), keeps
-  `contrast` 1.0, then a slight warm lift (black maps to `shadow_lift`
-  (0.03, 0.02, 0), white to the cream `highlight_tint` (1, 0.97, 0.9)) times
-  `value` 0.85. The look is the third panel of the characters area's
-  `grade_variants.png` with more contrast.
-- Nothing else is graded: no CanvasModulate (it would dim the rigs and the
-  HUD too).
-- Both tile layers draw with **nearest** filtering (`texture_filter` 1):
-  crisp texels and no atlas bleed at the tile seams (the project default,
-  linear, blurred them and drew faint grid lines). The camera keeps its
-  integer default zoom (2) for pixel-perfect tiles; the rigs and their
-  shadows stay LINEAR_WITH_MIPMAPS.
-- Every rig stands on an ink contact shadow (see Character Rigs above).
-- **Checks**: `test/test_ground_style.gd` (the two layers share the grade and
-  draw nearest, no CanvasModulate, nothing else graded, the shader's defaults
-  are the spec, and a CPU copy of its maths makes the dirt and the grass
-  darker and calmer while they stay brown and green, far apart in hue).
+- **`tools/art/world.py`** draws two sheets into `Assets/World/`:
+  `world_tiles.svg` (thicket canopy and trunks in two looks, shadow, grass,
+  flowers) and `world_props.svg` (trees, palms, rocks, ruins, totem, tents,
+  camp floors, meadow patches), with `world_props.json` saying where each prop
+  is, where it stands and how big its solid foot is. Both import at 3x with
+  mipmaps and draw linear, so they stay sharp at the closest zoom and calm
+  when zoomed out. After a redraw: `python3 tools/art/build.py world`, then
+  `tools/build_map.sh`.
+- **Walls** are three layers of corner tiles (a drawn tile lies between the
+  middles of four cells): a soft shadow, the dark trunks 22 px further down,
+  the leafy canopy on top. The trunks give the wall its height. Tree crowns
+  stand out of deep thicket, ferns and bushes grow at its foot.
+- **Trails** are smooth curves (two `Line2D`s each, edge and earth) instead
+  of tiles, so they bend like a trodden path.
+- The ground lies far below the ability markers (z -20); trees, rocks and
+  ruins are y-sorted with the characters. Every rig stands on an ink contact
+  shadow (see Character Rigs above).
+- **Checks**: `test/test_world_map.gd` (both sheets are vector imports at 3x,
+  nothing in the World draws with pixel filtering, no CanvasModulate).
 
 ### Fog of War System
 
-- **Grid**: 32 px cells (2 x 2 of the 16 px ground tiles), 235 x 188 of them
-  over the match's 7520 x 6016 world (`world.gd` asks for 7500 x 6000,
-  snapped up to whole tiles; `FogOfWarSystem.tile_size`, an R8 exploration
-  image, one texture update per frame when something changed)
+- **Grid**: 32 px cells, 100 x 80 of them over the 3200 x 2560 map (`world.gd`
+  takes the size from `WorldMap.size`; `FogOfWarSystem.tile_size`, an R8
+  exploration image, one texture update per frame when something changed)
 - **Reveal Radius**: the played side's vision: heroes 200-300 px
   (`HeroStats.vision_radius`: River 300, Vlad 250, Ted 220, Irelia 200), the
   monster 350 px when the player is the monster
@@ -1724,17 +1787,15 @@ grade (they are not redrawn).
 - **Persistence**: Once revealed, stays visible
 - **Rendering**: World-space Node2D (not screen-space): a static
   world-covering quad in the palette's `bg_void` at 85 % (`fog_alpha`);
-  outside the map is always fogged. The minimap shows the same exploration
-  texture. `FogOfWarSystem.is_revealed(pos)` answers for the player's fog
-  (the HUD asks it; `is_tile_explored` is the hero AI's memory)
-- **Where the ground ends**: the tile map is not a rectangle (a third of its
-  bounding box has no ground tile, and the fog world is larger still). A
-  revealed spot without ground shows the clear colour, which is `bg_void`
-  too (`rendering/environment/defaults/default_clear_color` in
-  `project.godot`; `test_world_palette.gd` keeps it in step with the
-  palette), not the engine's grey. The Deko layer's flowers, plants and
-  rocks all stand on a Ground tile (`test_ground_style.gd`); its grass
-  patches and structures may cover cells the Ground layer leaves empty
+  outside the map is always fogged. The fog's edge is soft and round (the
+  cells are filtered and cut with a smoothstep). The minimap shows the same
+  exploration texture, with the thicket darker on it
+  (`WorldMap.wall_texture`). `FogOfWarSystem.is_revealed(pos)` answers for the
+  player's fog (the HUD asks it; `is_tile_explored` is the hero AI's memory)
+- **Past the map's edge** the thicket goes on for 5 cells, then comes the
+  clear colour, which is `bg_void` too
+  (`rendering/environment/defaults/default_clear_color` in `project.godot`;
+  `test_world_palette.gd` keeps it in step with the palette)
 - **Purpose**: Strategic scouting value, monster can hide
 
 ### Match HUD (MatchHud)
@@ -2243,13 +2304,17 @@ built.
   of travel, and the next hero takes the lead if the leader dies
 - **Goal Selection**: Target unexplored fog areas; each sample is snapped onto the
   navigation mesh and must be reachable (`HeroExplorationController._first_reachable`)
+- **Tracks**: a hunt has to end in a fight. From `tracks_from` (75 s on the match clock) the group
+  no longer heads for fog but for fresh tracks: a point near the monster, at first up to
+  `tracks_error` (800 px) off, exactly on it from `tracks_sure_at` (160 s), renewed every
+  `tracks_renew` (9 s). Before it, 10 of 36 matches on this map ended at the clock without the two
+  ever meeting
 - **Walkable fog** (fix batch P2): only fog on ground the group can walk on counts. A walk mask
-  holds one byte per 64 px cell of the fog rect (118 x 94 cells): walkable when the nav mesh lies
-  within 32 px of the cell's centre (2,997 of 11,092 cells on the World map). The controller
+  holds one byte per 64 px cell of the fog rect (50 x 40 cells): walkable when the nav mesh lies
+  within 32 px of the cell's centre. The controller
   rasterizes it from the polygons of the map's `NavigationRegion2D`s in `_process`, within
-  `walk_mask_budget_usec` (0.5 ms) a frame: 12.6 ms in all on the development Mac, done 25 frames
-  into a match, the same cells as one `map_get_closest_point` per cell (which costs about 60 us on
-  the World's 2,056 polygons, 0.65 s for the mask). The AI uses it from its second exploration
+  `walk_mask_budget_usec` (0.5 ms) a frame, the same cells as one `map_get_closest_point` per cell.
+  The AI uses it from its second exploration
   update on (at 3 s by default), completing what the frames did not, so its choices never depend
   on how fast the frames were. Samples score only walkable unexplored points, the
   random fallback needs a walkable unexplored point, and when neither finds anything the group
@@ -2285,19 +2350,18 @@ built.
 **Current System** (strategy layer on top of the state chart; every number lives in
 `Scenes/NPCs/Monster/Grount/grount_strategy.tres`, a `MonsterStrategy` resource):
 
-- **Spawn**: a random reachable point of Zone 3 (x 3500–5500) at match start
+- **Spawn**: a random reachable point of x 2200–3020 at match start
   (`world.gd monster_spawn_zone`; isolated nav islands are rejected), once
   the navigation map answers (see Spawn System)
-- **Farm** (Stage 1): avoids heroes (moves away from any hero within 600 px, fights back only when
-  cornered within 70 px; `hero_awareness_radius`, 400 until fix batch G2: the exploring heroes
-  then caught the slow Stage I bull in half the matches), paths to the camp with the most mobs and no hero within 500 px; only
+- **Farm** (Stage 1): avoids heroes (moves away from any hero within 320 px, fights back only when
+  cornered within 70 px; `hero_awareness_radius`), paths to the camp with the most mobs and no hero within 300 px; only
   camps whose mobs it can beat at its stage (`farm_max_mob_health`: Bats at Stage 1, Hogs from
   Stage 2); camps activate around the monster too
 - **Barred camps** (fix batch G2, reworked in P2): when mobs above its farming gate come at it,
   their camp becomes an **obstacle** for `barred_camp_time` (60 s, while it holds mobs). The camp
   choice skips the obstacle and every camp behind it: one whose straight line from the monster,
   or (while an obstacle stands, for the best candidates, at most 3 nav path queries) whose path,
-  passes within `obstacle_clearance` (260 px, about a camp's reach) of an obstacle's centre and
+  passes within `obstacle_clearance` (200 px, about a camp's reach) of an obstacle's centre and
   closer to it than the monster stands (a way that leads away from Hogs it just fled is clear).
   **Boxed in** (every camp behind an obstacle, or three paths in a row past one), it takes the best
   camp anyway and walks past the obstacles' mobs for `transit_time` (6 s): they are no threat and
@@ -2308,8 +2372,8 @@ built.
   minute and stayed at Stage 2 for minutes (seed 3 to the 600 s timeout, without contact). Before
   G2 she shuttled at one Hog camp for up to 450 s. F3 shows `camps: obst n  transit x.xs` under the
   monster's lines; the sims count `obstacle_events` (Headless Tools)
-- **Rest**: below 45% HP it stops taking mob fights, keeps 450 px from camps and regenerates
-  0.6% max HP/s after 4 s without damage, until 80% HP
+- **Rest**: below 45% HP it stops taking mob fights, keeps 240 px from camps and regenerates
+  1.5% max HP/s after 4 s without damage, until 80% HP
 - **Retreat**: Stage ≤ 2, below 30% HP with 2+ heroes close → flee, escape-dash a hero that closes in
 - **Ambush** (Stage 2): engages only a hero with at most one ally within 300 px, or one below 30% HP
 - **Hunt** (Stage 3): seeks the nearest hero anywhere on the map and walks past mobs that leave it
@@ -2328,16 +2392,16 @@ built.
   beside (`prey_alone` 60 within 200 px) and for the hurt one (`prey_hurt` 60)
 - Irelia's taunt overrides all of the above
 - **Nyxa** (`Scenes/NPCs/Monster/Nyxa/nyxa_strategy.tres`, the same layer with her numbers):
-  aware of heroes within 450 px, cornered within 60; farms Bats only until Stage 3
+  aware of heroes within 300 px, cornered within 60; farms Bats only until Stage 3
   (`farm_max_mob_health` 60 / 60 / 1000: farming Hogs at Stage 2 bled her about 1,800 HP);
-  rests below 50% HP up to 85% at 0.7%/s; retreats (Stage ≤ 2) below 40% HP with 2+ heroes
+  rests below 50% HP up to 85% at 1.75%/s; retreats (Stage ≤ 2) below 40% HP with 2+ heroes
   close and swoops away from a hero within 140 px; ambushes (Stage 2) only a hero alone
   within 280 px; Shadow Swoop gap-closes from 120 px when Sonic Screech is ready within
   0.8 s and, in a fight (Ambush, Hunt), swoops through the hero as the opener and then every
   15 s; Night Swarm whenever it bites at least one target around her
 - **Gorrak** (`Scenes/NPCs/Monster/Gorrak/gorrak_strategy.tres`): aware of heroes within
-  350 px, cornered within 90; farms like Grount (60 / 150 / 1000); rests below 40% HP up to
-  75% at 0.8%/s; retreats (Stage ≤ 2) only below 25% HP with 3+ heroes close, and never
+  260 px, cornered within 90; farms like Grount (60 / 150 / 1000); rests below 40% HP up to
+  75% at 2%/s; retreats (Stage ≤ 2) only below 25% HP with 3+ heroes close, and never
   throws the axe as an escape (`escape_with_ability_2` false); throws the Tusk Axe from
   Approach at a hero 110–260 px away whenever it is ready (`dash_cleave_window` 99), and in
   a fight at the hero he fights as the opener and then every 15 s (in every strategy: it is
@@ -3911,8 +3975,8 @@ No tool can pass by accident, and none leaks when it is stopped:
   (balance target 40–60 % hero wins per monster), `MONSTER=all THREAT=all
   tools/sim.sh 24 heroes 8` (the Opponent Threat parity check, 35–65 % at
   every threat), `MONSTER=all tools/bench.sh 5 2 900 300`.
-- `tools/bake_nav.sh`, `tools/build_rigs.sh`, `tools/build_skill_trees.sh` and
-  `tools/build_locale.sh` regenerate the navigation bake, the rig sheets and
+- `tools/build_map.sh`, `tools/build_rigs.sh`, `tools/build_skill_trees.sh` and
+  `tools/build_locale.sh` regenerate the match map with its navigation, the rig sheets and
   bodies, the skill tree resources and the imported translations on their
   copy and copy only the generated files back (nothing after a `SCRIPT
   ERROR` or a crash).
@@ -3929,7 +3993,8 @@ res://
 │  ├─ Fonts/ (LilitaOne-Regular.ttf display font + LilitaOne-OFL.txt licence)
 │  ├─ Locale/ (strings.csv: English + German, UI and content; the imported
 │  │           strings.en / strings.de.translation, tools/build_locale.sh)
-│  ├─ Shaders/ (ground_grade; hit_flash + hit_flash_material.tres on every rig body)
+│  ├─ World/ (world_tiles.svg, world_props.svg + .json: the match map's art)
+│  ├─ Shaders/ (hit_flash + hit_flash_material.tres on every rig body)
 │  ├─ Vfx/svg/ (fx_*.svg: in-world effect sprites, mipmapped; the mine pod and
 │  │            lamp, supply crate and chute are scene sprites)
 │  ├─ Vfx/recipes/ (fx_<character>_<ability>.tres: AbilityFxRecipe per ability;
@@ -3972,7 +4037,9 @@ res://
 │  │  ├─ spawns.gd (SpawnManager: camp eligibility, lazy activation, mob pool)
 │  │  ├─ Camera/ (MainCam: GameCamera with shake; DebugOverlay: the F3 overlay)
 │  │  ├─ FogOfWar/
-│  │  └─ MobSpawnArea/
+│  │  ├─ Map/ (jungle_map.txt: the map's source; generated JungleMap.tscn and
+│  │  │        jungle_tiles.tres; world_map.gd: WorldMap)
+│  │  └─ MobSpawnArea/ (MobSpawnArea.tscn, BatCamp.tscn, HogCamp.tscn)
 │  └─ UI/
 │     ├─ Screens/ (MenuRoot.tscn: the main scene, LobbyScreen.tscn,
 │     │            RosterScreen.tscn, CharacterDetail.tscn, PreRoundScreen.tscn,
@@ -4014,7 +4081,7 @@ res://
    ├─ rig_builder.gd · build_rigs.gd · build_rigs.sh (SVG parts → rig sheet + body)
    ├─ build_skill_trees.gd · build_skill_trees.sh (seed data → Data/SkillTrees, kept in step by a test)
    ├─ build_locale.sh (strings.csv → strings.en / strings.de.translation)
-   ├─ bake_nav.gd · bake_nav.sh (Ground tiles → world_navigation.tres)
+   ├─ map_builder.gd · build_map.gd · build_map.sh (jungle_map.txt → map scene + navigation)
    ├─ lint.sh · lint_all.gd · list_warnings.gd · run_tests.sh (compile + wiring + warnings, the suite)
    ├─ tool_env.zsh (clean-up on any end) · selftest.sh (the tools' own failure paths)
    ├─ sim.sh · sim_match.gd · sim_summary.py · sim_trace.sh · bench.sh · bench_match.gd
@@ -4401,9 +4468,31 @@ way round).
   | 3 | 42 % | 33 % | 38 % |
   | 4 | 38 % | 54 % | 42 % |
 
+  **Jungle map** (the 3200 x 2560 map with its 5-minute clock; the same
+  builds; heroes side, 48 seeds):
+
+  | threat | Grount | Nyxa | Gorrak |
+  |---|---|---|---|
+  | 0 | 44 % | 56 % | 48 % |
+  | 1 | 44 % | 54 % | 33 % |
+  | 2 | 40 % | 65 % | 40 % |
+  | 3 | 56 % | 58 % | 33 % |
+  | 4 | 62 % | 71 % | 27 % |
+
+  Eight of the twelve cells at threats 1-4 are inside 35-65 % (one standard
+  error of 48 seeds is 7 points). **Open: Gorrak** is too strong with a build:
+  33 / 40 / 33 / 27 %, 33 % over his 192 matches, where threat 0 gives 48 %.
+  Nyxa at threat 4 is 6 points above the band. The map made growth the
+  decision (Measured Balance: a monster wins only at Stage III), and the AI
+  builds were ordered for the old map; Gorrak's order (`gk_dmg` five times
+  and `gk_axedmg` three times in the first nine picks) is the place to
+  look. The hero wins average 44 / 48 / 49 / 53 % at threats 1 / 2 / 3 / 4. Every
+  one of these 576 matches has a fight.
+
+  Before the jungle map (the Fight Identity table above):
   Eleven of the twelve cells at threats 1-4 are inside 35-65 %, Nyxa at
   threat 3 is 2 points below (one standard error of 48 seeds is 7 points).
-  The hero wins now lean the way the goal asked: 57 / 51 / 38 / 45 % on
+  The hero wins then leaned the way the goal asked: 57 / 51 / 38 / 45 % on
   average at threats 1 / 2 / 3 / 4.
 
   With fix batch G3 every cell at threats 1-4 was inside 35-65 %. With the same builds on both
@@ -4691,10 +4780,10 @@ Lv 3, 5 and 8 take about 2, 7 and 19 matches with that character.
 
 ### Engagement Loops
 
-**Short Loop** (Per Round - 5-10 min):
+**Short Loop** (Per Round - 3-5 min):
 
 ```
-Setup (1 min) → Watch Battle (1.5-8 min, median 6 at the normal speed; half that on fast) → Rewards (30s) → Upgrade (1 min)
+Setup (1 min) → Watch Battle (1-4 min, median 2:39 at the normal speed; half that on fast) → Rewards (30s) → Upgrade (1 min)
 ```
 
 **Medium Loop** (Per Session - 30-60 min):
@@ -4724,7 +4813,7 @@ changelog with numbers); this section is the summary.
 - [x] 3 monsters with 3-stage evolution: Grount (bruiser), Nyxa (lifesteal
       skirmisher, bat aura), Gorrak (armoured, returning axe, stunning stomp),
       each a scene + data on the shared monster framework
-- [x] XP and leveling systems (in-round), 10-minute match clock
+- [x] XP and leveling systems (in-round), 5-minute match clock
 - [x] Asymmetric power curve; 40-60 % hero wins per monster on both sides at
       threat 0 (48 seeds)
 
@@ -4751,7 +4840,8 @@ changelog with numbers); this section is the summary.
 - [x] Ability effects as data (`AbilityFxRecipe`, 27 recipes), pooled
       `VfxManager` (damage numbers, hit flash, shake, telegraphs), mob swings
       under the rig budget
-- [x] Pixel jungle tiles under the muted ground grade; fog of war (world-space)
+- [x] The jungle map as vector art in the characters' style, see-through trees;
+      fog of war (world-space)
 - [x] Match HUD: hero cards / monster panel, ability slots with the cooldown
       sweep, ready glow and stage locks, framed minimap, event toasts, pause menu
 - [x] Match speed: a round plays 1.2 game seconds per real second and the
@@ -4759,8 +4849,9 @@ changelog with numbers); this section is the summary.
 
 **Map**:
 
-- [x] 9200x5185 map with 5 zones, one baked navigation region
-- [x] 39 Bat and Hog camps (lazy activation, pooling, 40 s respawn); Elite
+- [x] 3200x2560 map built from one text file, every wall, tree and rock solid,
+      one baked navigation region
+- [x] 14 Bat and Hog camps (lazy activation, pooling, 30 s respawn); Elite
       camps are designed, not built
 
 **Meta & Flow**:
@@ -4788,8 +4879,8 @@ changelog with numbers); this section is the summary.
 - [x] Performance pass: faction collision layers, EntityRegistry, TickScheduler
       AI LOD, HpBar2D, mob pooling, rig sleep and budget
 - [x] Headless tools: `tools/lint.sh` (warnings are errors), `tools/run_tests.sh`
-      (768 tests), `tools/sim.sh`, `tools/sim_trace.sh`, `tools/bench.sh`,
-      `tools/selftest.sh`, and the art, rig, skill-tree and navigation builders
+      (793 tests), `tools/sim.sh`, `tools/sim_trace.sh`, `tools/bench.sh`,
+      `tools/selftest.sh`, and the art, rig, skill-tree and map builders
 
 ---
 
@@ -4803,9 +4894,10 @@ changelog with numbers); this section is the summary.
       phone with F3, Compatibility vs Mobile renderer
 - [ ] **User review of the open design decisions and placeholder copy**
       (PROGRESS: "Decisions for the user", "Placeholder copy")
-- [ ] **Parity table at 48 seeds**: fix batch G3 brought every threat 1-4
-      cell inside 35-65 % at 24 seeds (edge cells at 48); the whole table at
-      48 seeds per side is open
+- [ ] **Opponent Threat on the jungle map**: the whole table is measured
+      at 48 seeds (heroes side) and eight of its twelve cells at threats 1-4
+      are inside 35-65 %; Gorrak's AI build is too strong (27-40 % hero
+      wins) and Nyxa at threat 4 too weak (71 %), see "Opponent Threat"
 - [ ] **Real audio assets**: drop `.ogg` / `.wav` files into `Assets/Audio/`
       (keys in its README)
 
@@ -4873,7 +4965,10 @@ at once on an enemy already inside it is the README's rule (see Vlad).
 
 - [ ] 60 fps @ 150 mobs on a mid-range phone: the code side is done and the
       headless stress bench holds (frame mean about 1.5 ms with the rigs
-      asleep, about 2.0 ms with all 232 awake); the device measurement is open
+      asleep, about 2.0 ms with all 232 awake). The jungle map holds 42 mobs
+      at most (14 camps of 3; 84 in the stress config), and a whole match
+      costs 1.2 ms a frame instead of 2.0 (headless, so without the drawing);
+      the device measurement is open
 - [ ] Headless runs put no mob on screen, so sims tick mobs at 20 / 10 / 3 Hz
       where a device ticks the visible ones at 60 Hz
 
@@ -4890,7 +4985,7 @@ at once on an enemy already inside it is the README's rule (see Vlad).
 **Design Debt**:
 
 - [ ] Hero composition is fixed (can't choose which 4 heroes yet)
-- [ ] Monster spawn location is random within Zone 3 (should it become a strategic choice?)
+- [ ] Monster spawn location is random in the eastern third (should it become a strategic choice?)
 - [ ] Evolution refills the monster's HP; the original rule was "new max HP -
       old max HP": decide which rule ships
       (`MonsterBase.heal_to_full_on_evolution`), then add Grount's "Second
@@ -5003,7 +5098,7 @@ at once on an enemy already inside it is the README's rule (see Vlad).
 
 **Developer**: [Your Name/Studio]  
 **Solo Project**: Art, Code, Design  
-**Tools**: Godot 4.7, hand-written SVG art through the Python generators in `tools/art/` and the rig builder (the ground tileset is the one pixel asset left), GitHub (version control)
+**Tools**: Godot 4.7, hand-written SVG art through the Python generators in `tools/art/` and the rig builder, GitHub (version control)
 
 ---
 
@@ -5012,13 +5107,14 @@ at once on an enemy already inside it is the README's rule (see Vlad).
 ### A. Monster Evolution Math
 
 Thresholds are total XP (`MonsterStats.stage_2_xp`, `stage_3_xp`); a Bat pays
-the monster 8 XP, a Hog 25, a hero 100.
+the monster 18 XP, a Hog 50, a hero 100 (8 and 25 on the old, larger map: a
+hunt of minutes needs the monster grown by the second minute).
 
 | Monster | Stage 2 at | Stage 3 at | Stage 1 → 2 | Stage 2 → 3 | Median Stage 3 (sim) |
 | ------- | ---------- | ---------- | ----------- | ----------- | -------------------- |
-| Grount  | 150 XP     | 300 XP     | 19 Bats (152 XP) | 6 Hogs (150 XP) | 310 s (G2) |
-| Nyxa    | 150 XP     | 400 XP     | 19 Bats (152 XP) | 32 Bats (256 XP): she farms Bats only until Stage 3 | 360 s (G2) |
-| Gorrak  | 150 XP     | 500 XP     | 19 Bats (152 XP) | 14 Hogs (350 XP) | 330 s (G2) |
+| Grount  | 150 XP     | 300 XP     | 9 Bats (162 XP) | 3 Hogs (150 XP) | 130 s (jungle map) |
+| Nyxa    | 150 XP     | 300 XP     | 9 Bats (162 XP) | 9 Bats (162 XP): she farms Bats only until Stage 3 | 131 s (jungle map) |
+| Gorrak  | 150 XP     | 500 XP     | 9 Bats (162 XP) | 7 Hogs (350 XP) | 138 s (jungle map) |
 
 - Stage 1 farms Bats only (`farm_max_mob_health` 60); Grount and Gorrak add
   Hogs from Stage 2 (150), Nyxa from Stage 3.

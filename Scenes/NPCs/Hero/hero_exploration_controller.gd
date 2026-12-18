@@ -79,6 +79,21 @@ var _last_group_center: Vector2 = Vector2.INF
 ## abandoned. The group used to sit in a corner for minutes.
 @export var waypoint_stall_timeout: float = 9.0
 
+@export_group("Tracks")
+## The hunt closes in (README Hero Exploration AI "Tracks"): from this time on
+## the match clock (game seconds) the group follows the monster's tracks
+## instead of looking for unexplored ground. 0 = never.
+@export var tracks_from: float = 75.0
+## From this time on the tracks lead straight to the monster.
+@export var tracks_sure_at: float = 160.0
+## How far off the first tracks are at most (world px); it shrinks to nothing
+## until tracks_sure_at.
+@export var tracks_error: float = 800.0
+## How long the group trusts one reading of the tracks (game seconds).
+@export var tracks_renew: float = 9.0
+var _track_error: Vector2 = Vector2.ZERO
+var _track_until: float = 0.0
+
 @export_group("Walk Mask")
 ## Wall-clock time the walk mask may take to fill per frame
 ## (Time.get_ticks_usec), so the fill spreads over the first frames of a
@@ -191,8 +206,10 @@ func _update_exploration_targets() -> void:
 	else:
 		_track_stall(group_center)
 
-	# Find next target preferring forward direction
-	var unexplored_target = _find_next_exploration_zone(group_center)
+	# The monster's tracks, else the next target, preferring forward direction
+	var unexplored_target: Vector2 = _fresh_tracks()
+	if not unexplored_target.is_finite():
+		unexplored_target = _find_next_exploration_zone(group_center)
 
 	if unexplored_target != Vector2.ZERO:
 		current_group_target = unexplored_target
@@ -206,6 +223,23 @@ func _update_exploration_targets() -> void:
 		var lead := _formation_leader as HeroBase  # _setup_formation ranks HeroBase only
 		lead.set_exploration_target(current_group_target)
 		lead.request_idle_retarget()
+
+## Where the monster's tracks lead now: its position, off by less and less
+## between tracks_from and tracks_sure_at. Vector2.INF without tracks. Without
+## them a map explored by half-time left both sides walking past each other
+## until the cap in every fourth match.
+func _fresh_tracks() -> Vector2:
+	var monster := EntityRegistry.first_monster()
+	var clock := GameManager.get_match_elapsed()
+	if tracks_from <= 0.0 or clock < tracks_from or not GameManager.is_match_active() \
+			or not EntityRegistry.is_entity_alive(monster):
+		return Vector2.INF
+	if clock >= _track_until:
+		_track_until = clock + tracks_renew
+		var doubt := 1.0 - smoothstep(tracks_from, maxf(tracks_sure_at, tracks_from + 1.0), clock)
+		_track_error = Vector2.from_angle(randf() * TAU) * randf() * tracks_error * doubt
+	return _snap_to_nav(monster.global_position + _track_error)
+
 
 func _find_next_exploration_zone(from_position: Vector2) -> Vector2:
 	if not fog_system:

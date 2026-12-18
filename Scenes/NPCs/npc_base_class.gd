@@ -857,7 +857,9 @@ func _set_nav_target(target_pos: Vector2) -> void:
 
 ## Move straight toward a point (no path), never through a wall: the step ends
 ## where the navigation mesh does (fighters strafing in a fight walked through
-## walls). An entity already off the mesh moves freely so it is never frozen.
+## walls), and a step that only grazes a wall, a tree or a rock slides along it.
+## An entity already off the mesh may only move back towards it: it is never
+## frozen, and never walks deeper into the rock whose corner it cut.
 ## Returns false when a wall blocked the whole step.
 func move_toward_point(target_pos: Vector2, speed: float, delta: float) -> bool:
 	var to_target := target_pos - global_position
@@ -868,12 +870,40 @@ func move_toward_point(target_pos: Vector2, speed: float, delta: float) -> bool:
 	var wanted: Vector2 = global_position + dir * minf(speed * delta, dist)
 	var world := get_world_2d()
 	if GameUtils.is_on_nav(world, global_position):
-		wanted = GameUtils.clamp_to_nav_segment(world, global_position, wanted)
+		wanted = _step_on_ground(world, wanted, dir)
+	else:
+		wanted = _step_back_to_ground(world, wanted)
 	_face(dir, delta)
 	if wanted.distance_squared_to(global_position) < 0.0001:
 		return false
 	global_position = wanted
 	return true
+
+const SLIDE_MIN_GAIN := 0.1
+
+## Where a straight step to `wanted` ends: there, or as far along the edge of
+## the navigation mesh as the step still gets it forward. Head on into a wall
+## there is nothing to gain (under SLIDE_MIN_GAIN of the step): it just ends.
+func _step_on_ground(world: World2D, wanted: Vector2, dir: Vector2) -> Vector2:
+	var open := GameUtils.clamp_to_nav_segment(world, global_position, wanted)
+	if open.is_equal_approx(wanted):
+		return open
+	var along := GameUtils.snap_to_nav(world, wanted) - global_position
+	var step := global_position.distance_to(wanted)
+	var gain := along.dot(dir)
+	if along.length() > step or gain < step * SLIDE_MIN_GAIN or gain <= (open - global_position).dot(dir):
+		return open
+	return global_position + along
+
+## Where a step to `wanted` ends for somebody off the navigation mesh: there
+## when that is nearer to open ground, else as far straight back to it.
+func _step_back_to_ground(world: World2D, wanted: Vector2) -> Vector2:
+	var ground := GameUtils.snap_to_nav(world, global_position)
+	var off := ground.distance_to(global_position)
+	if GameUtils.snap_to_nav(world, wanted).distance_to(wanted) < off:
+		return wanted
+	return global_position.move_toward(ground, global_position.distance_to(wanted))
+
 
 ## Walk to `point` along the navigation path (straight without a map).
 func walk_to(point: Vector2, speed: float, delta: float) -> void:

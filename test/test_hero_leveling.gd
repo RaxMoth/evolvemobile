@@ -19,8 +19,8 @@ func test_mob_kill_xp_is_shared_by_distance_and_levels_heroes() -> void:
 	var s_near := near.get_node("HeroStats") as HeroStatsComponent
 	var s_mid := mid.get_node("HeroStats") as HeroStatsComponent
 	var s_far := far.get_node("HeroStats") as HeroStatsComponent
-	assert_near(s_near.current_xp, 15.0, 0.01, "full Hog hero XP at the kill")
-	assert_near(s_mid.current_xp, 15.0 * 0.75, 0.01, "400 px of 800 → 75%")
+	assert_near(s_near.current_xp, 22.0, 0.01, "full Hog hero XP at the kill")
+	assert_near(s_mid.current_xp, 22.0 * 0.75, 0.01, "400 px of 800 → 75%")
 	assert_eq(s_far.current_xp, 0.0, "outside the 800 px radius")
 	for n in [near, mid, far]:
 		n.queue_free()
@@ -71,8 +71,8 @@ func test_monster_kill_xp_never_goes_to_heroes() -> void:
 	EventBus.deal_damage(vlad, bat, 9999.0)
 	await wait_frames(2)
 	var stats := vlad.get_node("HeroStats") as HeroStatsComponent
-	# 30 px away → ~98% of the Bat's 6 hero XP; never the monster's xp_value (8).
-	assert_true(stats.current_xp > 5.5 and stats.current_xp <= 6.0, "got %.3f" % stats.current_xp)
+	# 30 px away → ~98% of the Bat's 9 hero XP; never the monster's xp_value (18).
+	assert_true(stats.current_xp > 8.5 and stats.current_xp <= 9.0, "got %.3f" % stats.current_xp)
 	vlad.queue_free()
 
 

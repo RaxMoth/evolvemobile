@@ -191,5 +191,8 @@ func test_colours_come_from_the_palette() -> void:
 	unexplored.a = Minimap.FOG_ALPHA
 	assert_eq(fog.get_shader_parameter(&"explored_color"), explored, "explored ground")
 	assert_eq(fog.get_shader_parameter(&"unexplored_color"), unexplored, "fog")
+	var wall := palette.moss_dark
+	wall.a = Minimap.FOG_ALPHA
+	assert_eq(fog.get_shader_parameter(&"wall_color"), wall, "the thicket on explored ground")
 	assert_eq((mm.get_node(^"%Frame") as Control).theme_type_variation, &"HudPanel", "its own frame is the HUD panel")
 	mm.queue_free()

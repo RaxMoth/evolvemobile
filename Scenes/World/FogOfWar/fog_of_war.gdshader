@@ -11,7 +11,7 @@ shader_type canvas_item;
 // default repeat sampling the border used to show explored tiles from the
 // opposite edge.
 
-uniform sampler2D exploration_map : filter_nearest, repeat_disable;
+uniform sampler2D exploration_map : filter_linear, repeat_disable;
 uniform vec4 fog_color : source_color = vec4(0.0, 0.0, 0.0, 0.8);
 uniform vec2 world_offset = vec2(0.0, 0.0);
 uniform float tile_size = 32.0;
@@ -27,6 +27,9 @@ void vertex() {
 void fragment() {
 	vec2 tex_uv = (world_pos - world_offset) / (grid_size * tile_size);
 	vec2 inside2 = step(vec2(0.0), tex_uv) * step(tex_uv, vec2(1.0));
-	float explored = texture(exploration_map, clamp(tex_uv, 0.0, 1.0)).r * inside2.x * inside2.y;
+	// The texel blend rounds the cells' corners, the smoothstep keeps the edge
+	// narrow: a soft round border of about half a cell instead of steps.
+	float seen = texture(exploration_map, clamp(tex_uv, 0.0, 1.0)).r;
+	float explored = smoothstep(0.25, 0.75, seen) * inside2.x * inside2.y;
 	COLOR = mix(fog_color, vec4(0.0, 0.0, 0.0, 0.0), explored);
 }

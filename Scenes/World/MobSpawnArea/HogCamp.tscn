@@ -1,0 +1,19 @@
+[gd_scene format=3 uid="uid://cr324tj8hnlvg"]
+
+[ext_resource type="PackedScene" uid="uid://dgkgy56ym0l0x" path="res://Scenes/World/MobSpawnArea/MobSpawnArea.tscn" id="1_base"]
+[ext_resource type="PackedScene" uid="uid://cuhwjncpsg4ga" path="res://Scenes/NPCs/Mob/Mobs/Hog/Hog.tscn" id="2_mob"]
+[ext_resource type="Texture2D" path="res://Assets/World/world_props.svg" id="3_props"]
+
+[node name="HogCamp" instance=ExtResource("1_base")]
+mob_scene = ExtResource("2_mob")
+mob_count = 3
+respawn_time = 30.0
+
+[node name="Floor" type="Sprite2D" parent="." index="0"]
+z_index = -10
+z_as_relative = false
+texture_filter = 4
+scale = Vector2(0.33333334, 0.33333334)
+texture = ExtResource("3_props")
+region_enabled = true
+region_rect = Rect2(1176, 18, 708, 504)

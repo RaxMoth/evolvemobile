@@ -402,9 +402,8 @@ func test_world_y_sorts_its_characters() -> void:
 		if node != null:
 			assert_true(node.y_sort_enabled, "%s sorts with the World" % holder)
 			assert_eq(node.position, Vector2.ZERO, "%s at the origin: positions stay global" % holder)
-	for ground: String in ["Ground", "Deko"]:
-		var layer := world.get_node(ground) as Node2D
-		assert_eq(layer.position.y, 0.0, "%s sorts under every character" % ground)
+	var map := world.get_node(^"%Map") as Node2D
+	assert_true(map.y_sort_enabled and map.position == Vector2.ZERO, "the map's trees and rocks sort with them")
 	world.free()
 
 

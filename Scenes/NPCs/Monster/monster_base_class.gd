@@ -677,9 +677,8 @@ func _on_scattered_state_exited() -> void:
 ## navigation mesh and at least rebirth_return_distance from every living
 ## hero; else the first mesh point of the fan; her own spot when no hero is
 ## that close or no point fits. A fan point counts only snapped onto the mesh
-## and reached by a path from her (within SCATTER_REACH_TOLERANCE): the baked
-## world has sealed pockets (tools/bake_nav.gd keeps islands from 400 px2) and
-## a point in one, or in a wall edge, would hold her for the rest of the match.
+## and reached by a path from her (within SCATTER_REACH_TOLERANCE): a point in a
+## sealed pocket, or in a wall edge, would hold her for the rest of the match.
 func _scatter_point() -> Vector2:
 	var reach: float = rebirth_return_distance * 2.0
 	var centroid := Vector2.ZERO

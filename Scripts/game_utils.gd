@@ -13,14 +13,23 @@ const LAYER_BODY_MOB: int = 4
 const LAYER_BODY_MONSTER: int = 8
 const LAYER_ABILITY_ZONE: int = 16
 ## Path search budget for every NavigationAgent2D: above the polygon count of
-## the baked world mesh (~2,100, Scenes/World/world_navigation.tres), so no
+## the baked world mesh (~600, Scenes/World/world_navigation.tres), so no
 ## path is ever cut short. (With the old one-region-per-tile map, ~38,000
 ## polygons, paths longer than ~2500 px stopped half-way at the engine default
 ## of 4096.)
 const NAV_MAX_SEARCH_POLYGONS: int = 16384
 
-## Apply the project's path search budget (property exists since Godot 4.5).
+## A walker this far off its path (world px, the body radius the mesh is baked
+## with, rounded up) gets a new one. At the engine's 100 px a fighter that had
+## side-stepped in a fight walked on to the old path's next corner, straight
+## through the tree or the wall between.
+const NAV_PATH_MAX_STRAY: float = 16.0
+
+## Apply the project's path search budget (property exists since Godot 4.5) and
+## how far a walker may stray from its path.
 func configure_nav_agent(agent: NavigationAgent2D) -> void:
+	if agent:
+		agent.path_max_distance = NAV_PATH_MAX_STRAY
 	if agent and "path_search_max_polygons" in agent:
 		agent.set("path_search_max_polygons", NAV_MAX_SEARCH_POLYGONS)
 

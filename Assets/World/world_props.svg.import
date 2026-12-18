@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c8nbsaqetok8o"
-path="res://.godot/imported/tf_jungle_tileset.png-e0ccfd753ee07ce5580e774cf468bf45.ctex"
+uid="uid://def6k2xnfam8h"
+path="res://.godot/imported/world_props.svg-24239e714c268ad4956b70208ffab541.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Scenes/World/Assets/tf_jungle_tileset.png"
-dest_files=["res://.godot/imported/tf_jungle_tileset.png-e0ccfd753ee07ce5580e774cf468bf45.ctex"]
+source_file="res://Assets/World/world_props.svg"
+dest_files=["res://.godot/imported/world_props.svg-24239e714c268ad4956b70208ffab541.ctex"]
 
 [params]
 
@@ -23,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""
@@ -37,4 +37,7 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0
+svg/scale=3.0
+editor/scale_with_editor_scale=false
+editor/convert_colors_with_editor_theme=false

@@ -1,7 +1,7 @@
 extends SceneTree
 
-## Headless performance benchmark: loads World.tscn in the stress config (all
-## 39 camps active, lazy activation off, `stress_mob_multiplier` mobs per
+## Headless performance benchmark: loads World.tscn in the stress config (every
+## camp active, lazy activation off, `stress_mob_multiplier` mobs per
 ## slot), lets both sides auto-play and measures the per-frame cost of
 ## scripts + physics. No rendering is measured (headless). Prints ONE JSON
 ## line. Use through tools/bench.sh (temp copy, isolated user://).
@@ -132,8 +132,8 @@ func _start() -> void:
 		gm.call("set_match_fast", _speed > 1, false)
 	var world := (load(WORLD) as PackedScene).instantiate()
 	var spawns := world.get_node("Spawns")
-	spawns.set("min_active_spawns", 39)
-	spawns.set("max_active_spawns", 39)
+	spawns.set("min_active_spawns", 14)
+	spawns.set("max_active_spawns", 14)
 	spawns.set("enable_lazy_activation", false)
 	spawns.set("stress_mob_multiplier", _multiplier)
 	root.add_child(world)

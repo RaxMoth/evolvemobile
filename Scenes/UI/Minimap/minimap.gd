@@ -29,13 +29,14 @@ const FOG_ALPHA := 0.95
 @export_group("Palette tokens")
 ## The dots, the camera frame and the fog map (minimap_fog.gdshader) are
 ## palette tokens (UiPalette), resolved in _ready: the sides' accents for the
-## dots, the text colour for the camera frame, moss for explored ground and the
-## warm near-black for the fog.
+## dots, the text colour for the camera frame, moss for explored ground, dark
+## moss for the thicket on it and the warm near-black for the fog.
 @export var hero_token: StringName = &"hero"
 @export var pet_token: StringName = &"hero_light"
 @export var monster_token: StringName = &"monster"
 @export var camera_frame_token: StringName = &"text"
 @export var explored_token: StringName = &"moss"
+@export var wall_token: StringName = &"moss_dark"
 @export var unexplored_token: StringName = &"bg_void"
 @export_group("")
 ## Monster-side vision radius used to decide which heroes it can see while
@@ -50,7 +51,7 @@ var _pet_color: Color = Color.MAGENTA
 var _monster_color: Color = Color.MAGENTA
 var _camera_frame_color: Color = Color.MAGENTA
 var _world_offset: Vector2 = Vector2.ZERO
-var _world_size: Vector2 = Vector2(7500, 6000)
+var _world_size: Vector2 = Vector2(3200, 2560)
 var _fog: Node = null
 var _timer: float = 0.0
 
@@ -80,6 +81,9 @@ func _apply_palette() -> void:
 	var unexplored := palette.color(unexplored_token)
 	unexplored.a = FOG_ALPHA
 	fog_material.set_shader_parameter(&"explored_color", explored)
+	var wall := palette.color(wall_token)
+	wall.a = FOG_ALPHA
+	fog_material.set_shader_parameter(&"wall_color", wall)
 	fog_material.set_shader_parameter(&"unexplored_color", unexplored)
 
 
@@ -100,6 +104,10 @@ func _bind_fog() -> void:
 	var tex: Texture2D = _fog.get("exploration_texture")
 	if fog_view and tex:
 		fog_view.texture = tex
+	var map := EntityRegistry.singleton(&"WorldMap") as WorldMap
+	var fog_material := fog_view.material as ShaderMaterial
+	if map and fog_material:
+		fog_material.set_shader_parameter(&"walls", map.wall_texture())
 
 
 func set_world_bounds(offset: Vector2, world_size: Vector2) -> void:

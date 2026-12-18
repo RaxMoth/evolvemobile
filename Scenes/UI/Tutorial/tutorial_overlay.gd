@@ -43,7 +43,7 @@ const TARGET_PAUSE: StringName = &"tutorial_pause"
 const LOBBY_STEPS: Array[Dictionary] = [
 	{
 		"title": "Pick a side",
-		"body": "Play the Heroes or the Monster. The Heroes win by killing the monster before it grows too strong. The Monster wins by wiping the team — or by surviving the 10-minute timer.",
+		"body": "Play the Heroes or the Monster. The Heroes win by killing the monster before it grows too strong. The Monster wins by wiping the team — or by surviving the 5-minute timer.",
 		"anchor": &"",
 	},
 	{

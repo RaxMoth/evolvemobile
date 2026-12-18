@@ -35,7 +35,7 @@ signal result_shown
 const MATCH_RESULT_SCENE: PackedScene = preload("res://Scenes/UI/Screens/MatchResultScreen.tscn")
 
 # Hard time cap — README "Design Debt: no clear loss condition timer" → fixed.
-const DEFAULT_MAX_DURATION_SEC: float = 600.0  # 10 minutes
+const DEFAULT_MAX_DURATION_SEC: float = 300.0  # 5 minutes
 ## Game seconds between the death that decided the match and the result
 ## screen: the fall and fade of the monster or the last hero
 ## (CharacterRig.DEATH_TIME) and a breath.
@@ -66,7 +66,7 @@ var match_ended_flag: bool = false  # idempotency guard for _end_match
 ## The clock never runs in menus.
 var _match_active: bool = false
 ## Unpaused GAME time since the match started (not wall clock: a paused tree or
-## a backgrounded app must not eat into the 10-minute cap).
+## a backgrounded app must not eat into the 5-minute cap).
 var _match_time: float = 0.0
 ## Largest frame the clock accepts, in real seconds (a resume from background
 ## can deliver one huge delta; the delta itself is in game seconds).
@@ -175,7 +175,7 @@ func _ready() -> void:
 	# that WON (or survived to the timeout) as stage 1.
 	EventBus.monster_evolved.connect(_on_monster_evolved)
 	# No match here: world.gd calls start_new_match() on every World load. The
-	# old unconditional call started the 10-minute clock in the main menu, which
+	# old unconditional call started the match clock in the main menu, which
 	# ended a phantom "match" (result screen + rewards) after 10 idle minutes.
 
 

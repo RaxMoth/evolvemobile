@@ -15,8 +15,8 @@ class_name SpawnManager
 ##    at once, dramatically reducing per-frame CPU.
 
 @export_group("Spawn Configuration")
-@export var min_active_spawns: int = 26
-@export var max_active_spawns: int = 30
+@export var min_active_spawns: int = 12
+@export var max_active_spawns: int = 14
 @export var auto_activate_on_ready: bool = true
 
 @export_group("Lazy Activation")
@@ -44,8 +44,8 @@ class_name SpawnManager
 
 @export_group("Stress Test")
 ## Multiplies every eligible area's population (1 = designed). Combine with
-## enable_lazy_activation = false and min/max_active_spawns = 39 to profile
-## the worst case (116 mobs at 1, 232 at 2). Leave at 1 for real play.
+## enable_lazy_activation = false and min/max_active_spawns = 14 to profile
+## the worst case (42 mobs at 1, 84 at 2). Leave at 1 for real play.
 @export var stress_mob_multiplier: int = 1
 
 var all_spawn_areas: Array[MobSpawnArea] = []

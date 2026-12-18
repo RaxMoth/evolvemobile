@@ -46,6 +46,35 @@ func test_an_entity_off_the_mesh_still_moves() -> void:
 	await wait_physics_frames(6)
 
 
+## Off the mesh is the corner of a rock somebody cut by a few pixels: from
+## there a step towards a fight on the far side walked on through the rock.
+func test_an_entity_off_the_mesh_never_walks_deeper_into_the_rock() -> void:
+	var region := await bake_nav_rect(Rect2(0, 0, 400, 400))
+	var river := await spawn_frozen(RIVER, Vector2(390, 200))
+	river.global_position = Vector2(406, 200)
+	for i in 10:
+		(river as EntityBase).move_toward_point(Vector2(700, 200), 100.0, 0.05)
+		assert_true(river.global_position.x <= 406.0, "not deeper: %s" % str(river.global_position))
+	assert_true(river.global_position.x <= 402.0, "back on open ground")
+	river.queue_free()
+	region.queue_free()
+	await wait_physics_frames(6)
+
+
+## A step that only grazes a wall slides along it instead of stopping.
+func test_a_grazing_step_slides_along_the_wall() -> void:
+	var region := await bake_nav_rect(Rect2(0, 0, 400, 400))
+	var river := await spawn_frozen(RIVER, Vector2(390, 100))
+	river.global_position = Vector2(398, 100)
+	for i in 10:
+		(river as EntityBase).move_toward_point(Vector2(600, 400), 100.0, 0.1)
+	assert_true(river.global_position.x <= 402.0, "outside the wall: %s" % str(river.global_position))
+	assert_true(river.global_position.y > 140.0, "and on along it: %s" % str(river.global_position))
+	river.queue_free()
+	region.queue_free()
+	await wait_physics_frames(6)
+
+
 func test_exploration_skips_a_waypoint_on_an_unreachable_island() -> void:
 	# Main area plus a sealed 16 px island 1000 px east (a lone walkable tile).
 	var region := NavigationRegion2D.new()

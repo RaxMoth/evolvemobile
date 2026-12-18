@@ -92,13 +92,22 @@ anything (see "Verification gate").
 - [ ] **Decisions for the user** and **Placeholder copy** below (user step): each entry names the
       default that ships. The user accepted the list as it stood on 2026-11-11; the open list holds
       what came after.
+- [ ] **The jungle map on a real phone** (user step): the next TestFlight build. To look at: the
+      art next to the characters, the walls, trees turning see-through, the frame rate (F3), and
+      whether a hunt of about 2:40 at the normal speed feels right.
 - [ ] **Re-record the trace baselines on the dev Mac** (user step): Fight Identity (2026-12-16)
-      changes every fight on purpose, and the hashes are only valid from that machine:
+      and the jungle map (2026-12-18) change every match on purpose, and the hashes are only valid from that machine:
       `MONSTER=all RECORD_DIR=tools/baselines tools/sim_trace.sh > /dev/null`.
-- [ ] **Nyxa at Opponent Threat 3**: 33 % hero wins (48 seeds), 2 points under the 35-65 % band since
-      Fight Identity; her S3 breath or her `ai_build_order`'s third step is the place to look.
-- [ ] **Balance after P2A** (done for threat 0 by Fight Identity's retune, 2026-12-16; the round
-      length is left) — P2A (camps respawn on time, obstacles, walkable fog) moved threat 0
+      The map's navigation mesh was baked with Godot 4.7.0 on Windows: if `test_world_map` calls it
+      stale on the Mac's 4.7.2, `tools/build_map.sh` bakes it again (and the sims then run on that one).
+- [ ] **Opponent Threat on the jungle map**: at threats 1-4 Gorrak's AI build wins too much
+      (33 / 40 / 33 / 27 % hero wins at 48 seeds, band 35-65 %) and Nyxa at threat 4 too little
+      (71 %); table under Balance. Gorrak's `ai_build_order` takes `gk_dmg` five times and
+      `gk_axedmg` three times in its first nine picks (`skill_tree_data_v2.gd`, then
+      `tools/build_skill_trees.sh`): a softer order is the first thing to try, one monster at 48 seeds and
+      four threats is 192 matches. Nyxa at threat 3 (33 % before the map) is 58 % now.
+- [x] **Balance after P2A** (threat 0 by Fight Identity's retune, 2026-12-16; the round length
+      by the jungle map, 2026-12-18: README "Match length") — P2A (camps respawn on time, obstacles, walkable fog) moved threat 0
       at 24 seeds (heroes side) from 46 / 58 / 38 % hero wins to 46 / 75 / 79 % (Grount / Nyxa /
       Gorrak): the heroes find Nyxa and Gorrak at Stage I-II in 15 of 24 matches (was 8 and 11)
       and win those. Gorrak's median match is 262 game s (218 real), under the 346 s floor of the
@@ -161,7 +170,7 @@ anything (see "Verification gate").
 - [x] First test on an iPhone (user step): the user reports that TestFlight build 6 runs fine
       (2026-12-16). No measurements taken: the F3 numbers on a device are still open.
 - [ ] Android build (user step): an export preset (exclude `tools/*` and `test/*` as the iOS one does), the
-      stress config on a Pixel 5a-class phone with F3 (`SpawnManager` min/max_active_spawns = 39,
+      stress config on a Pixel 5a-class phone with F3 (`SpawnManager` min/max_active_spawns = 14,
       enable_lazy_activation = false, stress_mob_multiplier = 2), Compatibility vs Mobile renderer
       (`config/features` still says "GL Compatibility" while `rendering_method="mobile"`), physics
       30 Hz, F3 at pinch zoom 0.5, and the same with the speed button on fast (F3: a frame costs
@@ -185,6 +194,14 @@ list holds what was added after that review, and entries a later batch changed (
 ### Open (added or changed after the review of 2026-11-11)
 
 Gameplay:
+- **The jungle map and the length of a hunt** (2026-12-18, on the user's "each run should go
+  maximum to 3 to 4 or 5 minutes"): the calls made, each one number or one line of
+  `jungle_map.txt`. The map is 3200 x 2560 px (a fifth of the old area) with 14 camps; the clock
+  ends a hunt at 5:00; the heroes read the monster's tracks from 1:15 on (without them 10 of
+  36 hunts had no fight); a monster grows up in about 2:15, so it must be hunted early. The
+  median hunt is 3:10 on the clock, 2:40 of real time, 1:20 on fast. If that is too short, the
+  first numbers to raise are the mobs' XP (`xp_value` in `Bat.tscn` / `Hog.tscn`: slower monsters)
+  and `tracks_from`; a bigger map is a new `jungle_map.txt`.
 - **Fight Identity** (2026-12-16, on the user's "there's just basically stat checking, no
   strategy, no going back, hiding"): the README section of that name says what a fight is and gives
   every fighter a character. The calls made there, each one number in a `*_temperament.tres`:
@@ -662,7 +679,7 @@ Look and feel:
 ## Verification gate
 
 Every change passes `tools/lint.sh` (errors=0; every GDScript warning is an error there) and
-`tools/run_tests.sh` (exit 0; 786 tests: 785 passed, 1 skipped headless, the run exits with nothing
+`tools/run_tests.sh` (exit 0; 793 tests: 792 passed, 1 skipped headless, the run exits with nothing
 leaked; the log's only `ERROR` lines are the 4 the tests announce with `expect_error`, so any other
 fails a test). A change that must not alter gameplay also keeps the determinism trace byte-identical:
 `MONSTER=all BASELINE_DIR=tools/baselines tools/sim_trace.sh > <new trace>` (exit 0): seeds 1-3 ×
@@ -728,6 +745,9 @@ Threat 0, fresh save, 48 seeds (`MONSTER=<id> tools/sim.sh 48 <side> 6`), hero w
 | **Grount** (Fight Identity, 48 seeds) | **46 %** | **46 %** | 1 / 1 | 294 / 294 s | first contact 290 s; measured on the Windows PC (Godot 4.7.0) |
 | **Nyxa** (Fight Identity, 48 seeds) | **58 %** | **56 %** | 1 / 1 | 345 / 344 s | first contact 310 s |
 | **Gorrak** (Fight Identity, 48 seeds) | **52 %** | **54 %** | 2 / 1 | 353 / 352 s | first contact 262 / 263 s |
+| **Grount** (jungle map, 48 seeds) | **44 %** | **42 %** | 2 / 2 | 130 / 131 s | first contact 74 s; the clock is 5 minutes from here on; median match 217 / 221 s |
+| **Nyxa** (jungle map, 48 seeds) | **56 %** | **56 %** | 4 / 3 | 131 / 132 s | first contact 90 s; Stage III at 300 XP (at 400: 73 %); median match 204 / 213 s |
+| **Gorrak** (jungle map, 48 seeds) | **48 %** | **52 %** | 0 / 0 | 138 / 138 s | first contact 48 s; hide x0.90 / x0.95; median match 172 / 173 s |
 
 R1 (`MONSTER=all tools/sim.sh 12 <side> 2`, the parent `524536a` run the same way): River's staff
 healed for the first time (`staff_heals`: 207-225 heals in 12 matches against Grount or Gorrak
@@ -824,6 +844,22 @@ side / monster side):
 - Income (8.2, 72 sim matches per side, threat 0): median about 715 Steel per hero match and 915
   Leaves per monster match (target 800 / 1,000); before, with every mob death counted, 1,440 / 1,470.
 
+Opponent Threat on the jungle map (2026-12-18, heroes side, hero wins at seeds 1-24 / seeds 25-48 /
+all 48; `build/sims/j*`, `k*` on the Windows PC):
+
+| threat | Grount | Nyxa | Gorrak |
+|---|---|---|---|
+| 1 | 50 / 38 / **44 %** | 42 / 67 / **54 %** | 29 / 38 / **33 %** |
+| 2 | 46 / 33 / **40 %** | 58 / 71 / **65 %** | 46 / 33 / **40 %** |
+| 3 | 67 / 46 / **56 %** | 58 / 58 / **58 %** | 42 / 25 / **33 %** |
+| 4 | 67 / 58 / **62 %** | 67 / 75 / **71 %** | 25 / 29 / **27 %** |
+
+- Eight of twelve cells inside 35-65 %. Gorrak is below in both halves at threats 1 and 4: his
+  build is too strong on this map (33 % over 192 matches against 48 % at threat 0). Nyxa at
+  threat 4 is above in both halves. Open (Backlog).
+- The clock ended 13 / 5 / 5 / 8 of 144 matches at threats 1 / 2 / 3 / 4; the median match is
+  201-205 s at every threat; no match without a fight.
+
 ## Performance (measured, headless `tools/bench.sh`, 232 mobs, stress config)
 
 The machine was loaded (load 4-9) for all of these; compare only pairs run back to back.
@@ -885,6 +921,13 @@ of 0.28 s, +12 % checks), and a camp choice with obstacles costs 0.24 ms (0.10 m
 - A frame costs more at speed because the game-time paced work (the mobs' 20 / 10 / 3 Hz AI
   ticks first) comes more often per frame: +13-15 % at the base speed, about twice at fast.
 - Open: the same on a device, and the rigs-awake p99 on an idle machine (Backlog).
+- **Jungle map** (2026-12-18, Windows PC, whole matches at multiplier 1: `bench_match.gd <seed> 600
+  30000 1`, seeds 1-4, `17f679a` and the new map back to back, twice): frame mean 1.95 -> 1.21 ms,
+  p99 4.8 -> 2.3 ms, worst frame 23 -> 9 ms. The map has 14 camps instead of 39: 39-42 mobs at
+  the peak instead of 113, 2,660 nodes instead of 5,080. The stress config (two mobs per slot)
+  now peaks at 78-84 mobs, so the 232-mob rows above are the old map's. Headless: the drawing of
+  the new art (two sheets of 3456 x 1512 and 2304 x 2406 px with mipmaps, three tile layers, 44
+  props) is not in these numbers and is open on a device.
 
 ## Tech Debt / Improvements
 
@@ -922,6 +965,60 @@ of 0.28 s, +12 % checks), and a camp choice with obstacles costs 0.24 ms (0.10 m
       uses `GameManager.killer_side`; the sim could use the same rule. Low priority.
 
 ## Changelog
+### 2026-12-18 — feat: the jungle map: vector art at the characters' scale, solid walls, hunts of 3 to 4 minutes
+
+The user: "The tile map does not fit the scale of the characters anymore. The tile trees are
+walkable and not really secure. The walls don't look nice, and it's pixel art, even though the game
+is not pixel art anymore. [...] Calculate that each run should go maximum to 3 to 4 or 5 minutes."
+
+- **The art**: `tools/art/world.py` draws the ground, the thicket (canopy, trunks, shadow: three
+  layers of corner tiles, the trunks give the wall its height) and 27 props (trees, palms, rocks,
+  ruins, a totem, tents, camp floors) as SVG in the characters' hand: ink outline, flat fills, the
+  palette, their scale. The pixel tileset, its grade shader and their test are gone.
+- **The map is one text file**, `Scenes/World/Map/jungle_map.txt` (50 x 40 cells of 64 px =
+  3200 x 2560 px, a fifth of the old area; a character per cell, then trails, props and floors).
+  `tools/build_map.sh` builds the scene (`JungleMap.tscn`, `WorldMap`), the tile set and the
+  navigation mesh from it (`tools/map_builder.gd`); `tools/bake_nav.*` is gone. Trails are smooth
+  curves, not tiles. Every road is a loop.
+- **Solid**: the thicket with its trunks and every prop's foot are holes in the navigation mesh,
+  14 px wide of every body. Three moves could still enter them and are fixed: direct steps now end
+  at the mesh or slide along it (`EntityBase._step_on_ground`), a walker more than 16 px off its
+  path gets a new one (`GameUtils.NAV_PATH_MAX_STRAY`; at the engine's 100 px Ted walked through a
+  tree after a side-step), and somebody off the mesh may only move back towards it (Irelia walked
+  on into a rock from its corner). 36 logged matches: 0 of 163,083 positions inside anything solid
+  (10 and 39 before the last two fixes).
+- **Seen**: tall props turn see-through while a character stands behind them; the fog's edge is
+  soft; the minimap shows the thicket (`WorldMap.wall_texture`).
+- **Run length** (README "Match length"): the clock ends a match at 5:00 (was 10:00). 14 camps (9
+  Bat, 5 Hog; were 39) respawn after 30 s (40); a Bat pays the monster 18 XP and the heroes 9, a
+  Hog 50 and 22 (8 / 6 and 25 / 15); a resting monster heals 1.5-2 % a second (0.6-0.8 %); the
+  monster AI's distances are scaled to the map (awareness 260-320 px, was 350-600).
+- **Tracks**: on the small map both sides walked past each other until the clock in 10 of 36
+  matches. From 1:15 the heroes follow the monster's tracks, vague at first, exact from 2:40
+  (`HeroExplorationController.tracks_*`). Every measured match now has a fight.
+- **Balance**: a monster wins only when it reaches Stage III. Nyxa needs 300 XP for it now (400:
+  she farms Bats only and reached it in 17 of 48 matches, the heroes won 73 %); Gorrak's hide takes
+  x0.90 / x0.95 at Stages I / II (x0.85 / x0.90: he won 67-75 % with the fast growth).
+- **Result** (README "Match length", "Measured Balance"): 288 matches at threat 0 (48 seeds per
+  monster and side). The median hunt ends at 3:10 on the match clock (2:39 of real time, 1:19 on
+  fast), 9 of 10 by 4:34, the clock ended 11 of 288; the first fight comes at a median 1:10 and no
+  match is without one (old map: first fight at 4:22-5:10). Hero wins 44 / 42, 56 / 56 and 48 / 52 %
+  (Grount, Nyxa, Gorrak; heroes / monster side), all inside 40-60 %.
+- **Open: Opponent Threat 1-4** (576 matches, 48 seeds, heroes side): eight of the twelve cells
+  are inside 35-65 %. Gorrak's AI build is too strong on the small map (33 / 40 / 33 / 27 % hero
+  wins), Nyxa at threat 4 too weak (71 %). Not tuned here (Backlog).
+- **Texts**: the tutorial said "10-minute timer" (English and German): 5.
+- **Tests**: `test_world_map.gd` (the scene and the mesh equal a fresh build, every wall and prop
+  solid, camps and spawns on open ground, the map crossed in under 45 s, the art's import, the
+  minimap's thicket, see-through trees), `test_hero_tracks.gd`, sliding and off-mesh steps in
+  `test_wall_movement.gd`.
+- **Verified** on Godot 4.7.0 on Windows: lint errors=0; 792 passed, 0 failed, 1 skipped. The whole map
+  and a filmed match looked at at phone size. Frame cost over whole matches (`bench_match.gd`,
+  seeds 1-4, old tree against new, twice): mean 1.95 -> 1.21 ms, p99 4.8 -> 2.3 ms (42 mobs at most
+  instead of 113; headless, so without the drawing).
+  Not done here: the trace baselines (every match changed on purpose; Mac only, Backlog) and a look
+  on a real phone.
+
 ### 2026-12-16 — feat: Fight Identity, fighters with a character who leave a fight and come back
 
 The user: "the fighting is not intuitive", "if the heroes and the monsters are colliding to each

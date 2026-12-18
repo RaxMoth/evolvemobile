@@ -4,5 +4,5 @@
 
 [resource]
 script = ExtResource("1_strategy")
-hero_awareness_radius = 600.0
+hero_awareness_radius = 320.0
 fight_ability_2_interval = 8.0
