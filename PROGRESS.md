@@ -100,12 +100,10 @@ anything (see "Verification gate").
       `MONSTER=all RECORD_DIR=tools/baselines tools/sim_trace.sh > /dev/null`.
       The map's navigation mesh was baked with Godot 4.7.0 on Windows: if `test_world_map` calls it
       stale on the Mac's 4.7.2, `tools/build_map.sh` bakes it again (and the sims then run on that one).
-- [ ] **Opponent Threat on the jungle map**: at threats 1-4 Gorrak's AI build wins too much
-      (33 / 40 / 33 / 27 % hero wins at 48 seeds, band 35-65 %) and Nyxa at threat 4 too little
-      (71 %); table under Balance. Gorrak's `ai_build_order` takes `gk_dmg` five times and
-      `gk_axedmg` three times in its first nine picks (`skill_tree_data_v2.gd`, then
-      `tools/build_skill_trees.sh`): a softer order is the first thing to try, one monster at 48 seeds and
-      four threats is 192 matches. Nyxa at threat 3 (33 % before the map) is 58 % now.
+- [ ] **Nyxa at Opponent Threat 4 on the jungle map**: 71 % hero wins (48 seeds, band 35-65 %);
+      she is at 65 % at threat 2. Her `ai_build_order`'s last three picks (`ny_swarm, ny_dmg, ny_hp`)
+      are the place to look (`MONSTER=nyxa THREAT=all tools/sim.sh 48 heroes`: 240 matches).
+      Gorrak's order is done (42 / 56 / 54 / 44 % at threats 1-4, see Changelog).
 - [x] **Balance after P2A** (threat 0 by Fight Identity's retune, 2026-12-16; the round length
       by the jungle map, 2026-12-18: README "Match length") — P2A (camps respawn on time, obstacles, walkable fog) moved threat 0
       at 24 seeds (heroes side) from 46 / 58 / 38 % hero wins to 46 / 75 / 79 % (Grount / Nyxa /
@@ -856,7 +854,10 @@ all 48; `build/sims/j*`, `k*` on the Windows PC):
 
 - Eight of twelve cells inside 35-65 %. Gorrak is below in both halves at threats 1 and 4: his
   build is too strong on this map (33 % over 192 matches against 48 % at threat 0). Nyxa at
-  threat 4 is above in both halves. Open (Backlog).
+  threat 4 is above in both halves (open, Backlog).
+- **Gorrak's order for this map** (the same day, 48 seeds, heroes side): **42 / 56 / 54 / 44 %** at threats
+  1 / 2 / 3 / 4, so eleven of the twelve cells are inside. Tried on the way: Wide Arc, Thick
+  Bristles and Earthshaker first with Honed Tusks only at threat 4 gave 42 / 56 / 81 / 58 %.
 - The clock ended 13 / 5 / 5 / 8 of 144 matches at threats 1 / 2 / 3 / 4; the median match is
   201-205 s at every threat; no match without a fight.
 
@@ -965,6 +966,23 @@ of 0.28 s, +12 % checks), and a camp choice with obstacles costs 0.24 ms (0.10 m
       uses `GameManager.killer_side`; the sim could use the same rule. Low priority.
 
 ## Changelog
+### 2026-12-18 — fix: Gorrak's AI build for the jungle map
+
+The jungle map left Gorrak too strong at Opponent Threat 1-4: 33 / 40 / 33 / 27 % hero wins (band
+35-65 %), 48 % at threat 0.
+
+- **Why**: a Gorrak who reaches Stage III is hardly beaten (he lost 15 of the 143 matches he ended
+  at Stage III at threats 1-4; Grount 60 of 155, Nyxa 95 of 168), the base tree's ranks take him
+  there more often, and his order then bought damage: five Heavy Cleaver and three Honed Tusks
+  ranks in its first nine picks.
+- **The change** is his `ai_build_order` alone (`skill_tree_data_v2.gd`, `monster_gorrak.tres`
+  rebuilt): `gk_arc, gk_hp, gk_arc, gk_dmg, gk_stomp, gk_arc, gk_axedmg, gk_dmg, gk_axedmg, gk_hp,
+  gk_dmg, gk_axedmg`. Threat 0 (no build) and the player's own tree are untouched.
+- **Result** (48 seeds, heroes side): 42 / 56 / 54 / 44 % at threats 1 / 2 / 3 / 4; eleven of the twelve
+  cells of the table are inside the band now. Nyxa at threat 4 (71 %) is left (Backlog).
+- **Verified** on Godot 4.7.0 on Windows: lint errors=0; 792 passed, 0 failed, 1 skipped; the
+  192 matches measured again on the rebuilt tree.
+
 ### 2026-12-18 — feat: the jungle map: vector art at the characters' scale, solid walls, hunts of 3 to 4 minutes
 
 The user: "The tile map does not fit the scale of the characters anymore. The tile trees are

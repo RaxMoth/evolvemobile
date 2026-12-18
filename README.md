@@ -570,10 +570,10 @@ three are inside the target on both sides; one standard error of 48 seeds is
 - Every monster heals to full on evolving (`heal_to_full_on_evolution`).
   Each has a per-stage table for every ability, so `stage_N_damage_multiplier`
   only matters for an untabled ability.
-- At Opponent Threat 1-4 on the jungle map eight of the twelve parity cells
-  are inside 35-65 % (48 seeds): Gorrak is too strong with a build (33 / 40 /
-  33 / 27 % hero wins) and Nyxa at threat 4 too weak (71 %); open, see the
-  table under "Opponent Threat".
+- At Opponent Threat 1-4 on the jungle map eleven of the twelve parity cells
+  are inside 35-65 % (48 seeds). Gorrak's AI build was reordered for it (42 / 56 / 54 / 44 %
+  hero wins instead of 33 / 40 / 33 / 27 %); Nyxa at threat 4 is too weak
+  (71 %, open). The table is under "Opponent Threat".
 - At Opponent Threat 1-4 before the jungle map (the AI monster's build grows with the player's
   ranks) every parity cell but one was inside 35-65 % (Nyxa at threat 3: 33 %;
   table under "Opponent Threat"; fix batch G3 had all of them, G2 had 14 of 24: the AI capstones won threat 4 and
@@ -4402,7 +4402,16 @@ way round).
     tried, the heroes won 83-96 % at threat 4; only the axe damage moved it
     (71 %). **G3**: the last two entries are Wide Arc and Earthshaker
     (`..., gk_hp, gk_arc, gk_stomp`) instead of a third Thick Bristles rank
-    and Whirlwind.
+    and Whirlwind. **Jungle map**: `gk_arc, gk_hp, gk_arc, gk_dmg, gk_stomp,
+    gk_arc, gk_axedmg, gk_dmg, gk_axedmg, gk_hp, gk_dmg, gk_axedmg`: Wide Arc
+    and Thick Bristles at threat 1, Heavy Cleaver and Earthshaker from threat
+    2, Honed Tusks from threat 3 (at threat 4 the same three Honed Tusks ranks
+    as before, three Heavy Cleaver ranks instead of five). On the small map
+    the old order gave 33 / 40 / 33 / 27 % hero wins at threats 1-4, because
+    a Gorrak who reaches Stage III is hardly beaten and the order made that
+    fight harder still (he lost 15 of the 143 matches he ended at Stage III).
+    With Thick Bristles and Earthshaker ranks at threat 3 in place of Honed
+    Tusks the heroes won 81 % there.
   - The hero orders are as designed, less the capstone (G3): each ends in one
     more rank instead (River `r2_dmg`, Vlad `v1_dmg`, Ted `t2_dmg`, Irelia
     `i1_dmg`).
@@ -4474,20 +4483,17 @@ way round).
   | threat | Grount | Nyxa | Gorrak |
   |---|---|---|---|
   | 0 | 44 % | 56 % | 48 % |
-  | 1 | 44 % | 54 % | 33 % |
-  | 2 | 40 % | 65 % | 40 % |
-  | 3 | 56 % | 58 % | 33 % |
-  | 4 | 62 % | 71 % | 27 % |
+  | 1 | 44 % | 54 % | 42 % |
+  | 2 | 40 % | 65 % | 56 % |
+  | 3 | 56 % | 58 % | 54 % |
+  | 4 | 62 % | 71 % | 44 % |
 
-  Eight of the twelve cells at threats 1-4 are inside 35-65 % (one standard
-  error of 48 seeds is 7 points). **Open: Gorrak** is too strong with a build:
-  33 / 40 / 33 / 27 %, 33 % over his 192 matches, where threat 0 gives 48 %.
-  Nyxa at threat 4 is 6 points above the band. The map made growth the
-  decision (Measured Balance: a monster wins only at Stage III), and the AI
-  builds were ordered for the old map; Gorrak's order (`gk_dmg` five times
-  and `gk_axedmg` three times in the first nine picks) is the place to
-  look. The hero wins average 44 / 48 / 49 / 53 % at threats 1 / 2 / 3 / 4. Every
-  one of these 576 matches has a fight.
+  Eleven of the twelve cells at threats 1-4 are inside 35-65 % (one standard
+  error of 48 seeds is 7 points); Nyxa at threat 4 is 6 points above the
+  band (open). Gorrak's column is his jungle-map order ("The monster
+  orders" above); with the order before it he had 33 / 40 / 33 / 27 %. The
+  hero wins average 47 / 54 / 56 / 59 % at threats 1 / 2 / 3 / 4. Every one of these
+  matches has a fight.
 
   Before the jungle map (the Fight Identity table above):
   Eleven of the twelve cells at threats 1-4 are inside 35-65 %, Nyxa at
@@ -4895,9 +4901,9 @@ changelog with numbers); this section is the summary.
 - [ ] **User review of the open design decisions and placeholder copy**
       (PROGRESS: "Decisions for the user", "Placeholder copy")
 - [ ] **Opponent Threat on the jungle map**: the whole table is measured
-      at 48 seeds (heroes side) and eight of its twelve cells at threats 1-4
-      are inside 35-65 %; Gorrak's AI build is too strong (27-40 % hero
-      wins) and Nyxa at threat 4 too weak (71 %), see "Opponent Threat"
+      at 48 seeds (heroes side) and eleven of its cells at threats 1-4
+      are inside 35-65 % since Gorrak's AI build was reordered; Nyxa at
+      threat 4 is too weak (71 %), see "Opponent Threat"
 - [ ] **Real audio assets**: drop `.ogg` / `.wav` files into `Assets/Audio/`
       (keys in its README)
 

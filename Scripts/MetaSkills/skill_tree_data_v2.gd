@@ -343,7 +343,9 @@ static func gorrak() -> Array:
 ## (fix batch G3: the AI's capstones won 83-92 % of the threat-4 parity
 ## matches). The monster and monster_base orders are 6.8's retune (the
 ## design's orders stalled the AI monster), Grount's and Nyxa's late entries
-## G3's; test_skill_trees_v2 checks that the generator's output and the
+## G3's, Gorrak's the jungle map's (his damage comes later: a Stage III Gorrak
+## with the old order lost 15 of 143 matches at threats 1-4);
+## test_skill_trees_v2 checks that the generator's output and the
 ## shipped .tres agree, so build_skill_trees.sh --force cannot silently
 ## revert them.
 static func ai_build_order() -> Dictionary:
@@ -356,5 +358,5 @@ static func ai_build_order() -> Dictionary:
 		&"hero_irelia": [&"i1_hp", &"ir_regen", &"i1_hp", &"i2_hp", &"ir_armor", &"i2_rallycd", &"i1_dmg", &"i3_hp", &"ir_aegis", &"i2_atkspd", &"i3_dashcd", &"i1_dmg"],
 		&"monster_grount": [&"g1_hide", &"g1_speed", &"g3_slam", &"g1_hide", &"g1_dmg", &"g3_dash", &"g2_hp", &"g1_speed", &"g3_dash", &"g1_hide", &"g1_dmg", &"g1_stun"],
 		&"monster_nyxa": [&"ny_hp", &"ny_dmg", &"ny_leech", &"ny_evo", &"ny_dmg", &"ny_hp", &"ny_hp", &"ny_speed", &"ny_swoopcd", &"ny_swarm", &"ny_dmg", &"ny_hp"],
-		&"monster_gorrak": [&"gk_dmg", &"gk_hp", &"gk_dmg", &"gk_dmg", &"gk_axedmg", &"gk_dmg", &"gk_axedmg", &"gk_dmg", &"gk_axedmg", &"gk_hp", &"gk_arc", &"gk_stomp"],
+		&"monster_gorrak": [&"gk_arc", &"gk_hp", &"gk_arc", &"gk_dmg", &"gk_stomp", &"gk_arc", &"gk_axedmg", &"gk_dmg", &"gk_axedmg", &"gk_hp", &"gk_dmg", &"gk_axedmg"],
 	}
